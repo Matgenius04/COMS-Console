@@ -42,8 +42,7 @@
       "deb": {
         "depends": []
       }
-    },
-    "createUpdaterArtifacts": "v1Compatible"
+    }
   },
   "productName": "coms-console-launcher",
   "mainBinaryName": "coms-console-launcher",
