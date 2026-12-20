@@ -39,7 +39,7 @@ fn main() {
                 .expect("Could not find app data directory");
             std::fs::create_dir_all(&app_data_dir).expect("Could not create app data directory");
             let db_path = app_data_dir
-                .join("local")
+                .join("quackbox_local")
                 .with_extension("db")
                 .into_os_string()
                 .into_string()

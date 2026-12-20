@@ -19,6 +19,9 @@
         # native build deps
         pkg-config
         openssl
+
+        postgresql
+        libpq
       ]
       # Tauri on Linux renders through WebKitGTK; macOS uses the system WKWebView,
       # so the GTK/WebKit stack is only needed (and only builds) on Linux.
@@ -41,6 +44,7 @@
         RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
       } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         GIO_MODULE_DIR = "${pkgs.glib-networking}/lib/gio/modules/";
+        LD_LIBRARY_PATH = "${pkgs.postgresql.lib}/lib";
       };
     };
   };

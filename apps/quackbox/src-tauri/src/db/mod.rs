@@ -17,48 +17,7 @@ use crate::{
 
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations/");
 
-/// Databases created before the April 2026 schema rewrite have tables (e.g. `users`, `saves`)
-/// that clash with the new migrations. Move such a database aside so a fresh one is created.
-/// The old file is kept next to it as `<name>.old-schema.bak`.
-fn backup_old_schema_db(db_path: &str) {
-    if !std::path::Path::new(db_path).exists() {
-        return;
-    }
-
-    #[derive(QueryableByName)]
-    struct Count {
-        #[diesel(sql_type = diesel::sql_types::BigInt)]
-        n: i64,
-    }
-
-    let old_schema = {
-        let connection = &mut establish_connection(db_path);
-        let has_migrations_table = diesel::sql_query(
-            "select count(*) as n from sqlite_master where type = 'table' and name = '__diesel_schema_migrations'",
-        )
-        .get_result::<Count>(connection)
-        .map(|c| c.n > 0)
-        .unwrap_or(false);
-
-        has_migrations_table
-            && diesel::sql_query(
-                "select count(*) as n from __diesel_schema_migrations where version < '2026'",
-            )
-            .get_result::<Count>(connection)
-            .map(|c| c.n > 0)
-            .unwrap_or(false)
-    };
-
-    if old_schema {
-        let backup_path = format!("{db_path}.old-schema.bak");
-        std::fs::rename(db_path, &backup_path)
-            .expect("Failed to move old-schema database out of the way");
-        println!("Found a database with the pre-2026 schema; moved it to {backup_path}");
-    }
-}
-
 pub fn setup_db(db_path: &str) {
-    backup_old_schema_db(db_path);
     let connection = &mut establish_connection(db_path);
 
     connection
