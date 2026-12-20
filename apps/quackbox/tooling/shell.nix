@@ -20,8 +20,13 @@
         pkg-config
         openssl
 
+        # database
         postgresql
         libpq
+        (diesel-cli.override {
+          sqliteSupport = false;
+          mysqlSupport = false;
+        })
       ]
       # Tauri on Linux renders through WebKitGTK; macOS uses the system WKWebView,
       # so the GTK/WebKit stack is only needed (and only builds) on Linux.
