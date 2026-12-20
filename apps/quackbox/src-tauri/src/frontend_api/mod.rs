@@ -342,7 +342,7 @@ pub async fn check_all_games(app_data_dir: PathBuf, db_path: &str) {
                 title: game.title,
                 author: "Test".to_string(),
                 summary: "Test".to_string(),
-                release_date: Utc::now(),
+                release_date: Utc::now().naive_utc(),
                 cover_image: vec![],
                 multiplayer_id: 0,
             },

@@ -9,7 +9,7 @@ use crate::{
 };
 use axum::Router;
 use axum_test::TestServer;
-use chrono::{DateTime, Utc};
+use chrono::NaiveDateTime;
 use diesel_migrations::{embed_migrations, EmbeddedMigrations, MigrationHarness};
 use tempfile::NamedTempFile;
 use tokio::sync::{
@@ -108,7 +108,7 @@ pub async fn setup_initial_user_data(db_path: &str) {
     users.iter().map(|user| create_user(user, db_path));
 }
 
-pub fn setup_initial_game_data(db_path: &str, date_time: DateTime<Utc>) {
+pub fn setup_initial_game_data(db_path: &str, date_time: NaiveDateTime) {
     let games = vec![
         Game {
             game_id: 1,
@@ -135,7 +135,7 @@ pub fn setup_initial_game_data(db_path: &str, date_time: DateTime<Utc>) {
     });
 }
 
-pub fn setup_initial_leaderboard_data(db_path: &str, date_time: DateTime<Utc>) {
+pub fn setup_initial_leaderboard_data(db_path: &str, date_time: NaiveDateTime) {
     let leaderboard_entries = vec![
         LeaderboardEntryPostPayload {
             user_id: 1,
@@ -156,7 +156,7 @@ pub fn setup_initial_leaderboard_data(db_path: &str, date_time: DateTime<Utc>) {
     });
 }
 
-pub async fn setup_initial_data(db_path: &str, date_time: DateTime<Utc>) {
+pub async fn setup_initial_data(db_path: &str, date_time: NaiveDateTime) {
     setup_initial_game_data(db_path, date_time);
     setup_initial_user_data(db_path).await;
     setup_initial_leaderboard_data(db_path, date_time);
