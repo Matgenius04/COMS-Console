@@ -206,6 +206,49 @@ the same folder; the current launcher ignores that file and leaves it alone.
 
 ---
 
+## Build and run with Nix (no dev shell needed)
+
+From anywhere in the repo:
+
+```bash
+nix build        # release build of the whole app -> ./result
+nix run          # build if needed, then launch the app
+```
+
+`nix build` compiles everything inside the Nix sandbox: the bun dependencies
+from `bun.lock`, the design system, the Vite frontend, and the Tauri app (Rust
+via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
+Cargo dependency build so source edits only rebuild the app crate). The result
+is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
+entry and icons on Linux.
+
+Single pieces build on their own too:
+
+| Command | Output |
+| --- | --- |
+| `nix build .#quackbox-design-system` | the design system's `dist/` |
+| `nix build .#quackbox-frontend` | the frontend's `dist/` |
+| `nix build .#quackbox` | the app (same as `nix build`) |
+| `nix build .#quackbox-release` | a download for people without Nix: a self-contained `.app.zip` on macOS, an `.AppImage` on Linux |
+| `nix flake check` | the app plus `cargo clippy` |
+
+CI runs these too. The `Nix build` workflow runs `nix build` and
+`nix flake check` on x86_64 Linux, arm64 Linux and macOS, plus a `nix run`
+smoke test on Linux. The
+`Release` workflow runs on pushes to `main` and `release/*` (or by hand from
+the Actions tab): it builds `.#quackbox-release` on all three and attaches the
+files to a draft GitHub release named `quackbox-v<version>`, using the version
+in `tauri.conf.json`. Publish the draft by hand; bump the version for the next
+one.
+
+**When `bun.lock` changes**, `nix build` fails with a hash mismatch for
+`coms-console-bun-cache`. Copy the `got: sha256-...` value into
+`outputHashes` in `tooling/bun-deps.nix` under your system and build again.
+Each system has its own hash; the `Nix build` CI workflow prints the Linux
+ones when they go stale.
+
+---
+
 ## Bun command reference
 
 Run these from the repo root with `--filter`, or from the package directory
