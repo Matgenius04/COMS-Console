@@ -8,8 +8,7 @@
     "dev": "bun scripts/ensure-design-system.mjs && vite",
     "tauri": "tauri",
     "cargo": "cd src-tauri && cargo",
-    "design-system": "bun scripts/ensure-design-system.mjs",
-    "db": "./scripts/db.sh"
+    "design-system": "bun scripts/ensure-design-system.mjs"
   },
   "author": "Kenzie & Matt",
   "license": "ISC",

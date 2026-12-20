@@ -2,6 +2,10 @@
   perSystem = { pkgs, lib, ... }: {
     devShells.default = pkgs.mkShell {
       packages = with pkgs; [
+        # On macOS /usr/bin/git is an xcrun shim that breaks once the shell
+        # points DEVELOPER_DIR at the Nix Apple SDK, so ship git ourselves.
+        git
+
         # node
         nodejs
         bun

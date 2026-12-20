@@ -1,10 +1,10 @@
 # Developer Setup
 
 This guide gets you from a clean machine to a running QuackBox launcher. All
-toolchains (Node, Bun, Rust, Tauri CLI, Diesel CLI, Postgres client, and the
-Linux GTK/WebKit libraries) come from the repo's Nix flake, so the only things
-you install yourself are **Nix**, **direnv**, and a **Docker runtime** for the
-database.
+toolchains (Node, Bun, Rust, Tauri CLI, Diesel CLI, and the Linux GTK/WebKit
+libraries) come from the repo's Nix flake, so the only things you
+install yourself are **Nix** and **direnv**. The launcher stores its data in a
+local SQLite file, so you don't need a database server.
 
 | Platform | Nix install | Supported systems |
 | --- | --- | --- |
@@ -100,24 +100,7 @@ root each time instead.
 
 ---
 
-## 3. Install a Docker runtime
-
-The launcher needs Postgres, and `bun run db` runs it in a container.
-
-- **macOS:** [Colima](https://github.com/abiosoft/colima)
-  (`nix profile add nixpkgs#colima nixpkgs#docker`, then `colima start`),
-  [OrbStack](https://orbstack.dev/), or
-  [Docker Desktop](https://www.docker.com/products/docker-desktop/).
-- **Windows:** [Docker Desktop](https://docs.docker.com/desktop/features/wsl/)
-  with WSL2 integration enabled for your Ubuntu distro.
-- **Linux:** [Docker Engine](https://docs.docker.com/engine/install/). Add
-  yourself to the `docker` group so you don't need `sudo`.
-
-Check that it works: `docker info`.
-
----
-
-## 4. Clone and enter the dev shell
+## 3. Clone and enter the dev shell
 
 ```bash
 git clone https://github.com/Matgenius04/COMS-Console.git
@@ -126,7 +109,7 @@ git checkout dev/monorepo
 
 direnv allow                 # root shell (JS + Rust basics)
 cd apps/quackbox
-direnv allow                 # launcher shell (adds Tauri, Diesel, Postgres, DATABASE_URL)
+direnv allow                 # launcher shell (adds Tauri, Diesel, DATABASE_URL)
 cd ../..
 ```
 
@@ -139,14 +122,14 @@ The two shells:
 | Shell | Loaded by | Contains |
 | --- | --- | --- |
 | `default` | repo root `.envrc` | node, bun, cargo/rustc/clippy/rustfmt/rust-analyzer, pkg-config, openssl (+ GTK/WebKit on Linux) |
-| `quackbox` | `apps/quackbox/.envrc` | everything above + cargo-tauri, diesel-cli, postgresql, libpq; exports `DATABASE_URL` |
+| `quackbox` | `apps/quackbox/.envrc` | everything above + git, cargo-tauri, diesel-cli (SQLite); exports `DATABASE_URL` for the diesel CLI |
 
 **Use the `quackbox` shell for launcher work.** Run launcher commands from
 `apps/quackbox` (or anywhere below it), or use `nix develop .#quackbox`.
 
 ---
 
-## 5. Install JS dependencies
+## 4. Install JS dependencies
 
 From the repo root:
 
@@ -160,37 +143,7 @@ This installs everything for all workspaces (`apps/*`, `libs/*`) into one
 
 ---
 
-## 6. Start the database
-
-```bash
-cd apps/quackbox
-bun run db up
-```
-
-This starts a `postgres:17` container named `quackbox-db` that matches the
-URL hardcoded in the backend:
-
-```text
-postgresql://postgres:password@localhost:5432/quackbox-db
-```
-
-Data is kept in the `quackbox-db-data` Docker volume. The app runs its
-migrations on startup, so you don't need to do anything else to the database.
-
-| Command | What it does |
-| --- | --- |
-| `bun run db up` | Create/start the container and wait until it accepts connections |
-| `bun run db down` | Stop it (data kept) |
-| `bun run db reset` | Delete the container **and its data**, then start fresh |
-| `bun run db psql` | Open a `psql` shell in the database |
-| `bun run db logs` | Follow the Postgres logs |
-| `bun run db status` | `running` / `stopped` / `not created` |
-
-Port 5432 must be free. Stop any local Postgres first.
-
----
-
-## 7. Add game data
+## 5. Add game data
 
 On startup the launcher reads a game list from its app data directory:
 
@@ -215,7 +168,7 @@ files. If `all-games.json` is missing, the library shows up empty.
 
 ---
 
-## 8. Run the launcher
+## 6. Run the launcher
 
 ```bash
 cd apps/quackbox
@@ -236,6 +189,20 @@ inserting game! ...
 ```
 
 The window opens fullscreen. Quit with ⌘Q / Alt+F4.
+
+---
+
+### Where the data lives
+
+The launcher keeps everything in a SQLite file in its app data directory:
+
+- macOS: `~/Library/Application Support/coms-console/quackbox_local.db`
+- Linux/WSL: `~/.local/share/coms-console/quackbox_local.db`
+
+It creates the file and runs all migrations on startup, so there is no
+database setup step. To start from scratch, quit the app and delete
+`quackbox_local.db`. Launchers from before the 2026 schema used `local.db` in
+the same folder; the current launcher ignores that file and leaves it alone.
 
 ---
 
@@ -261,7 +228,6 @@ without it. The output is the same.
 | `bun run --filter quackbox dev` | `bun run dev` | Frontend only in a browser at `localhost:5173` (Tauri APIs unavailable) |
 | `bun run --filter quackbox build` | `bun run build` | Build the frontend into `dist/` |
 | `bun run --filter quackbox design-system` | `bun run design-system` | Build the design system if needed (`FORCE_DS_BUILD=1` to force) |
-| `bun run --filter quackbox db up` | `bun run db up` | Start Postgres (see step 6 for all subcommands) |
 | n/a | `bun run cargo <args>` | Run cargo inside `src-tauri`, for example `bun run cargo check`, `bun run cargo clippy`, `bun run cargo doc --open` |
 
 ### Design system (`libs/quackbox-design-system`)
@@ -276,7 +242,10 @@ without it. The output is the same.
 
 ### Database migrations (Diesel, `apps/quackbox/src-tauri`)
 
-`DATABASE_URL` is set by the `quackbox` shell, and the database must be up.
+The `quackbox` shell sets `DATABASE_URL` to a scratch SQLite file,
+`apps/quackbox/src-tauri/target/diesel-dev.db` (git-ignored). It is used
+only by the diesel CLI. The app always uses its own `quackbox_local.db`. Delete `diesel-dev.db` at any time to
+start over.
 
 ```bash
 cd apps/quackbox/src-tauri
@@ -289,7 +258,7 @@ diesel migration list              # show applied / pending
 
 `diesel.toml` sets `[print_schema] file = "src/db/schema.rs"`, so **every
 `run`, `revert` and `redo` regenerates `src/db/schema.rs`** from the live
-database. You don't need to run `diesel print-schema` yourself. Check
+database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yourself. Check
 `git diff src/db/schema.rs` before committing. Never commit after
 `diesel migration revert --all`: it leaves `schema.rs` empty. Run
 `diesel migration run` again to restore it.
@@ -301,10 +270,9 @@ database. You don't need to run `diesel print-schema` yourself. Check
 | Symptom | Fix |
 | --- | --- |
 | `direnv: error .envrc is blocked` | Run `direnv allow` in that directory |
-| `Failed to connect to database at postgresql://…` | Run `bun run db up`. Check `docker info` and that port 5432 is free |
-| `Docker is installed but the daemon isn't running` | Start Colima/OrbStack/Docker Desktop (`colima start`) |
 | `Failed to resolve entry for package "@coms-console/quackbox-design-system"` | Run `bun run design-system` (or `FORCE_DS_BUILD=1 bun run design-system`) |
-| `all-games.json not found` in the logs, empty library | Do step 7 |
+| `all-games.json not found` in the logs, empty library | Do step 5 |
+| `diesel: … DATABASE_URL must be set` | Run diesel from inside the `quackbox` shell (`cd apps/quackbox`, direnv) |
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
 | `tauri build` fails with `SetFile needs the Xcode Command Line Tools` (macOS) | Run `xcode-select --install` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
@@ -314,6 +282,6 @@ database. You don't need to run `diesel print-schema` yourself. Check
 - `build-storybook` currently fails (`Missing "./internal/theming" specifier`)
   because the design system mixes Storybook 8 and 10 packages.
 - The game API's `GET /api/v1/leaderboard` is not implemented yet.
-- The database URL is hardcoded in `src-tauri/src/main.rs`. Changing
-  `DATABASE_URL` only affects Diesel and tests, not the app.
+- `DATABASE_URL` only affects the diesel CLI. The app's database path is
+  fixed to `<app data dir>/quackbox_local.db` in `src-tauri/src/main.rs`.
 - The GitHub workflows still point at the pre-monorepo layout.
