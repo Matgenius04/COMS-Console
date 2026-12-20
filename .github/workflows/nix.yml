@@ -1,0 +1,61 @@
+name: Nix build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "release/*" ]
+  pull_request:
+    branches: [ "main", "dev/*", "release/*", "claude/**" ]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - name: bun.nix matches bun.lock
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          nix develop -c bun2nix -o bun.nix
+          git diff --exit-code bun.nix || {
+            echo "::error::bun.nix is out of date. Run bun install (or bun2nix -o bun.nix) in the dev shell and commit bun.nix."
+            exit 1
+          }
+
+      - name: nix build
+        run: nix build -L
+
+      - name: nix flake check
+        run: nix flake check -L
+
+      # The app on this branch still connects to Postgres on startup (see
+      # DB_PATH in main.rs). Drop this step once it moves to SQLite.
+      - name: Start Postgres (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          docker run -d --name quackbox-db -p 5432:5432 \
+            -e POSTGRES_PASSWORD=password -e POSTGRES_DB=quackbox-db \
+            postgres:16
+          for i in $(seq 30); do
+            docker exec quackbox-db pg_isready -U postgres && break
+            sleep 1
+          done
+
+      # nix run must start the app and keep it running; `timeout` ending it
+      # (exit 124) is the pass case, any earlier exit is a crash.
+      - name: nix run smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          set +e
+          timeout 45 xvfb-run -a nix run 2>&1 | tee run.log
+          status=${PIPESTATUS[0]}
+          set -e
+          echo "exit status: $status"
+          [ "$status" -eq 124 ]

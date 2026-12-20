@@ -1,0 +1,115 @@
+name: Release
+
+# Builds the QuackBox launcher with `nix build .#quackbox-release` on every
+# platform the flake supports and attaches the files to a draft GitHub release
+# named after the version in tauri.conf.json. Re-running for the same version
+# replaces the draft's files. Publishing the draft stays a manual step.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "release/*" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest      # x86_64-linux
+          - os: ubuntu-24.04-arm   # aarch64-linux
+          - os: macos-latest       # aarch64-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - name: nix build .#quackbox-release
+        run: nix build .#quackbox-release -L -o release
+
+      - name: List release files
+        run: ls -la release/
+
+      # The app on this branch still connects to Postgres on startup (see
+      # DB_PATH in main.rs). Drop this step once it moves to SQLite.
+      - name: Start Postgres (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          docker run -d --name quackbox-db -p 5432:5432 \
+            -e POSTGRES_PASSWORD=password -e POSTGRES_DB=quackbox-db \
+            postgres:16
+          for i in $(seq 30); do
+            docker exec quackbox-db pg_isready -U postgres && break
+            sleep 1
+          done
+
+      # The AppImage maps its bundled /nix/store in through a user namespace,
+      # which Ubuntu's AppArmor blocks by default. Users on such hosts need the
+      # same sysctl (or an AppArmor profile).
+      - name: Smoke test the AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update && sudo apt-get install -y xvfb
+          cp release/*.AppImage quackbox.AppImage
+          chmod +x quackbox.AppImage
+          set +e
+          APPIMAGE_EXTRACT_AND_RUN=1 timeout 45 xvfb-run -a ./quackbox.AppImage 2>&1 | tee run.log
+          status=${PIPESTATUS[0]}
+          set -e
+          echo "exit status: $status"
+          # Still running when timeout ends it (124) means it started fine.
+          [ "$status" -eq 124 ]
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: release/*
+          if-no-files-found: error
+
+  draft-release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version apps/quackbox/src-tauri/tauri.conf.json)
+          tag="quackbox-v$version"
+          ls -la dist/
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if [ "$(gh release view "$tag" --json isDraft -q .isDraft)" != "true" ]; then
+              echo "::error::$tag is already published. Bump the version in tauri.conf.json to make a new draft."
+              exit 1
+            fi
+            gh release edit "$tag" --target "$GITHUB_SHA"
+          else
+            gh release create "$tag" --draft \
+              --target "$GITHUB_SHA" \
+              --title "QuackBox v$version" \
+              --notes "Built by the Release workflow from ${GITHUB_SHA} on ${GITHUB_REF_NAME}.
+
+          - macOS (Apple Silicon): unzip the .app.zip. The app is signed ad hoc, so the first launch needs right-click > Open.
+          - Linux: chmod +x the .AppImage and run it. It needs unprivileged user namespaces (on Ubuntu 24.04+: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0)."
+          fi
+
+          gh release upload "$tag" dist/* --clobber
+          echo "Draft release: $(gh release view "$tag" --json url -q .url)"

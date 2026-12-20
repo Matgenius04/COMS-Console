@@ -206,6 +206,52 @@ the same folder; the current launcher ignores that file and leaves it alone.
 
 ---
 
+## Build and run with Nix (no dev shell needed)
+
+From anywhere in the repo:
+
+```bash
+nix build        # release build of the whole app -> ./result
+nix run          # build if needed, then launch the app
+```
+
+`nix build` compiles everything inside the Nix sandbox: the bun dependencies
+from `bun.lock`, the design system, the Vite frontend, and the Tauri app (Rust
+via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
+Cargo dependency build so source edits only rebuild the app crate). The result
+is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
+entry and icons on Linux.
+
+Single pieces build on their own too:
+
+| Command | Output |
+| --- | --- |
+| `nix build .#quackbox-design-system` | the design system's `dist/` |
+| `nix build .#quackbox-frontend` | the frontend's `dist/` |
+| `nix build .#quackbox` | the app (same as `nix build`) |
+| `nix build .#bun-deps` | bun's package cache built from `bun.nix` |
+| `nix build .#quackbox-release` | a download for people without Nix: a self-contained `.app.zip` on macOS, an `.AppImage` on Linux |
+| `nix flake check` | the app plus `cargo clippy` |
+
+CI runs these too. The `Nix build` workflow runs `nix build` and
+`nix flake check` on x86_64 Linux, arm64 Linux and macOS, plus a `nix run`
+smoke test on Linux. The
+`Release` workflow runs on pushes to `main` and `release/*` (or by hand from
+the Actions tab): it builds `.#quackbox-release` on all three and attaches the
+files to a draft GitHub release named `quackbox-v<version>`, using the version
+in `tauri.conf.json`. Publish the draft by hand; bump the version for the next
+one.
+
+**JS dependencies in Nix** come from `bun.nix` at the repo root, which
+[bun2nix](https://github.com/nix-community/bun2nix) generates from `bun.lock`:
+each package's URL and hash, so Nix can fetch them in the sandbox. Running
+`bun install` inside the dev shell regenerates it (the root `postinstall`
+script), and outside the dev shell that step is skipped. Commit `bun.nix`
+together with `bun.lock`. To regenerate it by hand, run `bun2nix -o bun.nix`
+from the repo root in the dev shell. CI fails if it is out of date.
+
+---
+
 ## Bun command reference
 
 Run these from the repo root with `--filter`, or from the package directory
