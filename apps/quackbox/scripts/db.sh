@@ -5,7 +5,8 @@
 #   postgresql://postgres:password@localhost:5432/quackbox-db
 # This script runs a container that matches it exactly.
 #
-# Usage: scripts/db.sh [up|down|reset|psql|logs|status]   (default: up)
+# Usage: bun run db [up|down|reset|psql|logs|status]   (default: up)
+#    or: scripts/db.sh [up|down|reset|psql|logs|status]
 set -euo pipefail
 
 CONTAINER=quackbox-db
