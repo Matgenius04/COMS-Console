@@ -9,6 +9,10 @@
     # Pinned to a release: crane's main needs a newer jaq than our nixpkgs has.
     crane.url = "github:ipetkov/crane/v0.24.0";
     crane-tauri.url = "github:JPHutchins/crane-tauri";
+    bun2nix = {
+      url = "github:nix-community/bun2nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-appimage = {
       url = "github:ralismark/nix-appimage";
       inputs.nixpkgs.follows = "nixpkgs";

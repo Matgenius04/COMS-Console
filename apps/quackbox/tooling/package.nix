@@ -12,7 +12,7 @@
       tauriConf = lib.importJSON ../src-tauri/tauri.conf.json;
       binaryName = tauriConf.mainBinaryName;
 
-      frontend = pkgs.stdenvNoCC.mkDerivation {
+      frontend = pkgs.stdenvNoCC.mkDerivation (bunInstall.attrs // {
         pname = "quackbox-frontend";
         inherit (tauriConf) version;
 
@@ -30,7 +30,6 @@
 
         configurePhase = ''
           runHook preConfigure
-          ${bunInstall.script}
           cp -a ${self'.packages.quackbox-design-system} libs/quackbox-design-system/dist
           runHook postConfigure
         '';
@@ -49,7 +48,7 @@
           cp -a dist $out
           runHook postInstall
         '';
-      };
+      });
 
       craneLib = inputs.crane.mkLib pkgs;
 

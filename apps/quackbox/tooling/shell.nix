@@ -1,5 +1,5 @@
-{
-  perSystem = { pkgs, lib, ... }: {
+{ inputs, ... }: {
+  perSystem = { pkgs, lib, system, ... }: {
     devShells.quackbox = pkgs.mkShell {
       # DATABASE_URL is for the diesel CLI only: a scratch SQLite file in cargo's
       # already-ignored target/ dir. The app, including `tauri dev`, ignores it and
@@ -24,6 +24,8 @@
         # node
         nodejs
         bun
+        # regenerates bun.nix (the Nix build's lockfile) on `bun install`
+        inputs.bun2nix.packages.${system}.default
 
         # rust
         cargo
