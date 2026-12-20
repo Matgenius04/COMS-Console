@@ -24,8 +24,6 @@ mod db;
 mod frontend_api;
 mod game_dev_api;
 
-const DB_PATH: &str = "postgresql://postgres:password@localhost:5432/quackbox-db";
-
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::Builder::new().build())
@@ -35,7 +33,17 @@ fn main() {
             Some(vec![""]),
         ))
         .setup(|app| {
-            let db_path = DB_PATH.to_string();
+            let app_data_dir = app
+                .path()
+                .app_data_dir()
+                .expect("Could not find app data directory");
+            std::fs::create_dir_all(&app_data_dir).expect("Could not create app data directory");
+            let db_path = app_data_dir
+                .join("local")
+                .with_extension("db")
+                .into_os_string()
+                .into_string()
+                .unwrap();
             app.manage(Mutex::new(AppState::new(db_path.clone())));
 
             let (current_game_tx, current_game_rx) = watch::channel(None);

@@ -2,136 +2,136 @@
 
 diesel::table! {
     authentication_manager (user_id) {
-        user_id -> Int4,
+        user_id -> Integer,
     }
 }
 
 diesel::table! {
     belongs_to (game_id, genre_id) {
-        game_id -> Int4,
-        genre_id -> Int4,
+        game_id -> Integer,
+        genre_id -> Integer,
     }
 }
 
 diesel::table! {
     favorites (user_id, game_id) {
-        user_id -> Int4,
-        game_id -> Int4,
-        favorite_time -> Timestamptz,
+        user_id -> Integer,
+        game_id -> Integer,
+        favorite_time -> TimestamptzSqlite,
     }
 }
 
 diesel::table! {
     game (game_id) {
-        game_id -> Int4,
+        game_id -> Integer,
         #[max_length = 250]
-        title -> Varchar,
+        title -> Text,
         #[max_length = 150]
-        author -> Varchar,
+        author -> Text,
         #[max_length = 500]
-        summary -> Varchar,
-        release_date -> Timestamptz,
-        cover_image -> Bytea,
-        multiplayer_id -> Int4,
+        summary -> Text,
+        release_date -> TimestamptzSqlite,
+        cover_image -> Binary,
+        multiplayer_id -> Integer,
     }
 }
 
 diesel::table! {
     game_image (game_image_id) {
-        game_image_id -> Int4,
-        game_id -> Int4,
-        image -> Bytea,
+        game_image_id -> Integer,
+        game_id -> Integer,
+        image -> Binary,
         #[max_length = 30]
-        shape -> Varchar,
+        shape -> Text,
     }
 }
 
 diesel::table! {
     genre (genre_id) {
-        genre_id -> Int4,
+        genre_id -> Integer,
         #[max_length = 100]
-        genre_name -> Varchar,
+        genre_name -> Text,
     }
 }
 
 diesel::table! {
     leaderboard_entry (lb_entry_id) {
-        lb_entry_id -> Int4,
-        user_id -> Int4,
-        game_id -> Int4,
-        value_num -> Float8,
+        lb_entry_id -> Integer,
+        user_id -> Integer,
+        game_id -> Integer,
+        value_num -> Double,
         #[max_length = 150]
-        value_name -> Varchar,
-        lb_timestamp -> Timestamptz,
+        value_name -> Text,
+        lb_timestamp -> TimestamptzSqlite,
     }
 }
 
 diesel::table! {
     local_login (local_login_id) {
-        local_login_id -> Int4,
-        user_id -> Int4,
+        local_login_id -> Integer,
+        user_id -> Integer,
         #[max_length = 98]
-        salthash -> Bpchar,
+        salthash -> Text,
     }
 }
 
 diesel::table! {
     multiplayer (multiplayer_id) {
-        multiplayer_id -> Int4,
-        local_min -> Int4,
-        local_max -> Int4,
+        multiplayer_id -> Integer,
+        local_min -> Integer,
+        local_max -> Integer,
         online_multiplayer -> Bool,
     }
 }
 
 diesel::table! {
     plays (user_id, game_id) {
-        user_id -> Int4,
-        game_id -> Int4,
-        time_begin -> Timestamptz,
-        time_end -> Timestamptz,
+        user_id -> Integer,
+        game_id -> Integer,
+        time_begin -> TimestamptzSqlite,
+        time_end -> TimestamptzSqlite,
     }
 }
 
 diesel::table! {
     reviews (user_id, game_id) {
-        user_id -> Int4,
-        game_id -> Int4,
-        review_time -> Timestamptz,
+        user_id -> Integer,
+        game_id -> Integer,
+        review_time -> TimestamptzSqlite,
         is_liked -> Bool,
     }
 }
 
 diesel::table! {
     rit_login (rit_login_id) {
-        rit_login_id -> Int4,
-        user_id -> Int4,
+        rit_login_id -> Integer,
+        user_id -> Integer,
         #[max_length = 32]
-        rit_uid -> Bpchar,
+        rit_uid -> Text,
     }
 }
 
 diesel::table! {
     saves (save_id) {
-        save_id -> Int4,
+        save_id -> Integer,
         #[max_length = 200]
-        filename -> Varchar,
-        user_id -> Int4,
-        game_id -> Int4,
-        data -> Bytea,
-        save_timestamp -> Timestamptz,
+        filename -> Text,
+        user_id -> Integer,
+        game_id -> Integer,
+        data -> Binary,
+        save_timestamp -> TimestamptzSqlite,
     }
 }
 
 diesel::table! {
     users (user_id) {
-        user_id -> Int4,
+        user_id -> Integer,
         #[max_length = 150]
-        username -> Varchar,
+        username -> Text,
         #[max_length = 500]
-        about_me -> Nullable<Varchar>,
-        profile_pic -> Nullable<Bytea>,
-        crumbs -> Int4,
+        about_me -> Nullable<Text>,
+        profile_pic -> Nullable<Binary>,
+        crumbs -> Integer,
     }
 }
 

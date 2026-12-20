@@ -26,10 +26,16 @@ pub fn setup_db(db_path: &str) {
     println!("Pending migrations ran successfully");
 }
 
-pub fn establish_connection(db_path: &str) -> PgConnection {
-    PgConnection::establish(db_path)
-        .expect(format!("Failed to connect to database at {}", db_path).as_str())
+pub fn establish_connection(db_path: &str) -> SqliteConnection {
+    let mut connection = SqliteConnection::establish(db_path)
+        .expect(format!("Failed to connect to database at {}", db_path).as_str());
     // TODO handle database connection error
+
+    // SQLite ignores foreign keys (and `on delete cascade`) unless this is set on every connection
+    diesel::sql_query("PRAGMA foreign_keys = ON")
+        .execute(&mut connection)
+        .expect("Failed to enable foreign keys");
+    connection
 }
 
 /// Insert a new game into the database, doing nothing on a conflict
