@@ -44,6 +44,18 @@
         libsoup_3
         pango
         webkitgtk_4_1
+      ]
+      # Tauri's .dmg bundler calls SetFile, which ships with the Xcode Command
+      # Line Tools. Inside the Nix shell DEVELOPER_DIR points at the Nix Apple
+      # SDK, which lacks it, so route SetFile back to the system CLT.
+      ++ lib.optionals stdenv.hostPlatform.isDarwin [
+        (writeShellScriptBin "SetFile" ''
+          if [ ! -x /Library/Developer/CommandLineTools/usr/bin/SetFile ]; then
+            echo "SetFile needs the Xcode Command Line Tools: run xcode-select --install" >&2
+            exit 1
+          fi
+          DEVELOPER_DIR=/Library/Developer/CommandLineTools exec /usr/bin/SetFile "$@"
+        '')
       ];
       env = {
         RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";

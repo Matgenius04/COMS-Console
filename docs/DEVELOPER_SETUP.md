@@ -34,6 +34,10 @@ the extra step listed under it.
    nix --version
    ```
 
+4. Install the Xcode Command Line Tools if you don't have them
+   (`xcode-select --install`). The Nix shell provides the compilers, but
+   building a release `.dmg` needs Apple's `SetFile` tool from the CLT.
+
 ### Windows: WSL2 + Nix
 
 1. Follow **[Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)**
@@ -78,7 +82,7 @@ Each `.envrc` fetches nix-direnv on its own, so direnv itself is the only
 thing to install. You can get it from Nix:
 
 ```bash
-nix profile install nixpkgs#direnv
+nix profile add nixpkgs#direnv
 ```
 
 Then hook it into your shell
@@ -101,7 +105,7 @@ root each time instead.
 The launcher needs Postgres, and `bun run db` runs it in a container.
 
 - **macOS:** [Colima](https://github.com/abiosoft/colima)
-  (`nix profile install nixpkgs#colima nixpkgs#docker`, then `colima start`),
+  (`nix profile add nixpkgs#colima nixpkgs#docker`, then `colima start`),
   [OrbStack](https://orbstack.dev/), or
   [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 - **Windows:** [Docker Desktop](https://docs.docker.com/desktop/features/wsl/)
@@ -278,9 +282,17 @@ without it. The output is the same.
 cd apps/quackbox/src-tauri
 diesel migration generate <name>   # new migration in migrations/
 diesel migration run               # apply pending migrations
+diesel migration revert            # roll back the latest
 diesel migration redo              # roll back and re-apply the latest
-diesel print-schema > src/db/schema.rs
+diesel migration list              # show applied / pending
 ```
+
+`diesel.toml` sets `[print_schema] file = "src/db/schema.rs"`, so **every
+`run`, `revert` and `redo` regenerates `src/db/schema.rs`** from the live
+database. You don't need to run `diesel print-schema` yourself. Check
+`git diff src/db/schema.rs` before committing. Never commit after
+`diesel migration revert --all`: it leaves `schema.rs` empty. Run
+`diesel migration run` again to restore it.
 
 ---
 
@@ -294,6 +306,7 @@ diesel print-schema > src/db/schema.rs
 | `Failed to resolve entry for package "@coms-console/quackbox-design-system"` | Run `bun run design-system` (or `FORCE_DS_BUILD=1 bun run design-system`) |
 | `all-games.json not found` in the logs, empty library | Do step 7 |
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
+| `tauri build` fails with `SetFile needs the Xcode Command Line Tools` (macOS) | Run `xcode-select --install` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
 
 ## Known issues
