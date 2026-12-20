@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Builds libs/quackbox-design-system if its dist/ is missing or its inputs
 // changed since the last build. Runs before `vite` / `vite build`, so it also
 // covers `cargo tauri dev` and `cargo tauri build` (via beforeDev/BuildCommand).
@@ -58,10 +58,7 @@ if (!process.env.FORCE_DS_BUILD && previous === current && existsSync(entry)) {
 const reason = !existsSync(entry) ? "not built yet" : previous ? "sources changed" : "no build stamp"
 console.log(`[design-system] building (${reason})...`)
 
-// Use bun when it's available (the repo's package manager), otherwise npm.
-const hasBun = spawnSync("bun", ["--version"], { stdio: "ignore" }).status === 0
-const [cmd, args] = hasBun ? ["bun", ["run", "build"]] : ["npm", ["run", "build"]]
-const result = spawnSync(cmd, args, { cwd: libDir, stdio: "inherit" })
+const result = spawnSync("bun", ["run", "build"], { cwd: libDir, stdio: "inherit" })
 
 if (result.status !== 0) {
   console.error("[design-system] build failed")

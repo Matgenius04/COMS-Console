@@ -4,11 +4,11 @@
   "description": "Coms Console Launcher",
   "main": "index.jsx",
   "scripts": {
-    "build": "node scripts/ensure-design-system.mjs && vite build",
-    "dev": "node scripts/ensure-design-system.mjs && vite",
+    "build": "bun scripts/ensure-design-system.mjs && vite build",
+    "dev": "bun scripts/ensure-design-system.mjs && vite",
     "tauri": "tauri",
     "cargo": "cd src-tauri && cargo",
-    "design-system": "node scripts/ensure-design-system.mjs",
+    "design-system": "bun scripts/ensure-design-system.mjs",
     "db": "./scripts/db.sh"
   },
   "author": "Kenzie & Matt",
