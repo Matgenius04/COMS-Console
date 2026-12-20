@@ -1,7 +1,7 @@
 # Builds the design system library (dist/) that the quackbox frontend imports.
 {
   perSystem = { pkgs, lib, bunInstall, ... }: {
-    packages.quackbox-design-system = pkgs.stdenvNoCC.mkDerivation {
+    packages.quackbox-design-system = pkgs.stdenvNoCC.mkDerivation (bunInstall.attrs // {
       pname = "quackbox-design-system";
       version = (lib.importJSON ../package.json).version;
 
@@ -18,12 +18,6 @@
 
       inherit (bunInstall) nativeBuildInputs;
 
-      configurePhase = ''
-        runHook preConfigure
-        ${bunInstall.script}
-        runHook postConfigure
-      '';
-
       buildPhase = ''
         runHook preBuild
         cd libs/quackbox-design-system
@@ -36,6 +30,6 @@
         cp -a dist $out
         runHook postInstall
       '';
-    };
+    });
   };
 }

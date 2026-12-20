@@ -19,6 +19,15 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@main
 
+      - name: bun.nix matches bun.lock
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          nix develop -c bun2nix -o bun.nix
+          git diff --exit-code bun.nix || {
+            echo "::error::bun.nix is out of date. Run bun install (or bun2nix -o bun.nix) in the dev shell and commit bun.nix."
+            exit 1
+          }
+
       - name: nix build
         run: nix build -L
 

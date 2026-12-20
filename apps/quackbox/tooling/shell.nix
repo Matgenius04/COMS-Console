@@ -1,5 +1,5 @@
-{
-  perSystem = { pkgs, lib, ... }: {
+{ inputs, ... }: {
+  perSystem = { pkgs, lib, system, ... }: {
     devShells.quackbox = pkgs.mkShell {
       # Scratch SQLite DB for the diesel CLI only (the app uses its own file in
       # the app data dir). It lives in cargo's already-ignored target/ dir.
@@ -17,6 +17,8 @@
         # node
         nodejs
         bun
+        # regenerates bun.nix (the Nix build's lockfile) on `bun install`
+        inputs.bun2nix.packages.${system}.default
 
         # rust
         cargo

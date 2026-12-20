@@ -1,5 +1,5 @@
-{
-  perSystem = { pkgs, lib, ... }: {
+{ inputs, ... }: {
+  perSystem = { pkgs, lib, system, ... }: {
     devShells.default = pkgs.mkShell {
       packages = with pkgs; [
         # On macOS /usr/bin/git is an xcrun shim that breaks once the shell
@@ -9,6 +9,8 @@
         # node
         nodejs
         bun
+        # regenerates bun.nix (the Nix build's lockfile) on `bun install`
+        inputs.bun2nix.packages.${system}.default
 
         # rust
         cargo

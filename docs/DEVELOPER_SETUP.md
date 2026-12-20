@@ -229,6 +229,7 @@ Single pieces build on their own too:
 | `nix build .#quackbox-design-system` | the design system's `dist/` |
 | `nix build .#quackbox-frontend` | the frontend's `dist/` |
 | `nix build .#quackbox` | the app (same as `nix build`) |
+| `nix build .#bun-deps` | bun's package cache built from `bun.nix` |
 | `nix build .#quackbox-release` | a download for people without Nix: a self-contained `.app.zip` on macOS, an `.AppImage` on Linux |
 | `nix flake check` | the app plus `cargo clippy` |
 
@@ -241,11 +242,13 @@ files to a draft GitHub release named `quackbox-v<version>`, using the version
 in `tauri.conf.json`. Publish the draft by hand; bump the version for the next
 one.
 
-**When `bun.lock` changes**, `nix build` fails with a hash mismatch for
-`coms-console-bun-cache`. Copy the `got: sha256-...` value into
-`outputHashes` in `tooling/bun-deps.nix` under your system and build again.
-Each system has its own hash; the `Nix build` CI workflow prints the Linux
-ones when they go stale.
+**JS dependencies in Nix** come from `bun.nix` at the repo root, which
+[bun2nix](https://github.com/nix-community/bun2nix) generates from `bun.lock`:
+each package's URL and hash, so Nix can fetch them in the sandbox. Running
+`bun install` inside the dev shell regenerates it (the root `postinstall`
+script), and outside the dev shell that step is skipped. Commit `bun.nix`
+together with `bun.lock`. To regenerate it by hand, run `bun2nix -o bun.nix`
+from the repo root in the dev shell. CI fails if it is out of date.
 
 ---
 
