@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::NaiveDateTime;
 use diesel::prelude::*;
 use serde::Serialize;
 
@@ -23,7 +23,7 @@ pub struct BelongsTo {
 pub struct Favorites {
     pub user_id: i32,
     pub game_id: i32,
-    pub favorite_time: DateTime<Utc>,
+    pub favorite_time: NaiveDateTime,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize, Insertable)]
@@ -34,7 +34,7 @@ pub struct Game {
     pub title: String,
     pub author: String,
     pub summary: String,
-    pub release_date: DateTime<Utc>,
+    pub release_date: NaiveDateTime,
     pub cover_image: Vec<u8>,
     pub multiplayer_id: i32,
 }
@@ -66,7 +66,7 @@ pub struct LeaderboardEntry {
     pub game_id: i32,
     pub value_num: f64,
     pub value_name: String,
-    pub lb_timestamp: DateTime<Utc>,
+    pub lb_timestamp: NaiveDateTime,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize)]
@@ -94,8 +94,8 @@ pub struct Multiplayer {
 pub struct Plays {
     pub user_id: i32,
     pub game_id: i32,
-    pub time_begin: DateTime<Utc>,
-    pub time_end: DateTime<Utc>,
+    pub time_begin: NaiveDateTime,
+    pub time_end: NaiveDateTime,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize)]
@@ -104,7 +104,7 @@ pub struct Plays {
 pub struct Reviews {
     pub user_id: i32,
     pub game_id: i32,
-    pub review_time: DateTime<Utc>,
+    pub review_time: NaiveDateTime,
     pub is_liked: bool,
 }
 
@@ -126,7 +126,7 @@ pub struct Save {
     pub user_id: i32,
     pub game_id: i32,
     pub data: Vec<u8>,
-    pub save_timestamp: DateTime<Utc>,
+    pub save_timestamp: NaiveDateTime,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize, Insertable)]

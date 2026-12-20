@@ -17,20 +17,17 @@ diesel::table! {
     favorites (user_id, game_id) {
         user_id -> Integer,
         game_id -> Integer,
-        favorite_time -> TimestamptzSqlite,
+        favorite_time -> Timestamp,
     }
 }
 
 diesel::table! {
     game (game_id) {
         game_id -> Integer,
-        #[max_length = 250]
         title -> Text,
-        #[max_length = 150]
         author -> Text,
-        #[max_length = 500]
         summary -> Text,
-        release_date -> TimestamptzSqlite,
+        release_date -> Timestamp,
         cover_image -> Binary,
         multiplayer_id -> Integer,
     }
@@ -41,7 +38,6 @@ diesel::table! {
         game_image_id -> Integer,
         game_id -> Integer,
         image -> Binary,
-        #[max_length = 30]
         shape -> Text,
     }
 }
@@ -49,7 +45,6 @@ diesel::table! {
 diesel::table! {
     genre (genre_id) {
         genre_id -> Integer,
-        #[max_length = 100]
         genre_name -> Text,
     }
 }
@@ -60,9 +55,8 @@ diesel::table! {
         user_id -> Integer,
         game_id -> Integer,
         value_num -> Double,
-        #[max_length = 150]
         value_name -> Text,
-        lb_timestamp -> TimestamptzSqlite,
+        lb_timestamp -> Timestamp,
     }
 }
 
@@ -70,7 +64,6 @@ diesel::table! {
     local_login (local_login_id) {
         local_login_id -> Integer,
         user_id -> Integer,
-        #[max_length = 98]
         salthash -> Text,
     }
 }
@@ -88,8 +81,8 @@ diesel::table! {
     plays (user_id, game_id) {
         user_id -> Integer,
         game_id -> Integer,
-        time_begin -> TimestamptzSqlite,
-        time_end -> TimestamptzSqlite,
+        time_begin -> Timestamp,
+        time_end -> Timestamp,
     }
 }
 
@@ -97,7 +90,7 @@ diesel::table! {
     reviews (user_id, game_id) {
         user_id -> Integer,
         game_id -> Integer,
-        review_time -> TimestamptzSqlite,
+        review_time -> Timestamp,
         is_liked -> Bool,
     }
 }
@@ -106,7 +99,6 @@ diesel::table! {
     rit_login (rit_login_id) {
         rit_login_id -> Integer,
         user_id -> Integer,
-        #[max_length = 32]
         rit_uid -> Text,
     }
 }
@@ -114,21 +106,18 @@ diesel::table! {
 diesel::table! {
     saves (save_id) {
         save_id -> Integer,
-        #[max_length = 200]
         filename -> Text,
         user_id -> Integer,
         game_id -> Integer,
         data -> Binary,
-        save_timestamp -> TimestamptzSqlite,
+        save_timestamp -> Timestamp,
     }
 }
 
 diesel::table! {
     users (user_id) {
         user_id -> Integer,
-        #[max_length = 150]
         username -> Text,
-        #[max_length = 500]
         about_me -> Nullable<Text>,
         profile_pic -> Nullable<Binary>,
         crumbs -> Integer,
