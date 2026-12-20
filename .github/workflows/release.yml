@@ -8,7 +8,7 @@ name: Release
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "release/*", "claude/project-thread-rh6akq" ]  # TEMP: test on fork
+    branches: [ "main", "release/*" ]
 
 permissions:
   contents: write
