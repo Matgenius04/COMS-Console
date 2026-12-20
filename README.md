@@ -4,12 +4,11 @@
 
 See **[docs/DEVELOPER_SETUP.md](docs/DEVELOPER_SETUP.md)** for the full setup guide (macOS, Windows/WSL2, Linux).
 
-In short: install Nix (flakes enabled), direnv and a Docker runtime, then:
+In short: install Nix (flakes enabled) and direnv, then:
 
 ```bash
 bun install                     # from the repo root, inside the Nix shell
 cd apps/quackbox && direnv allow
-bun run db up                   # Postgres container
 cargo tauri dev                 # run the launcher
 ```
 
@@ -170,7 +169,6 @@ This project uses Nix for development environments and CI/CD, and Bun for JavaSc
 | `bun install` | Installs dependencies for all projects in the monorepo. |
 | `bun run --filter quackbox tauri dev` | Runs the Quackbox launcher (Tauri + frontend). Builds the design system first if needed. |
 | `bun run --filter quackbox dev` | Runs only the Quackbox frontend. |
-| `bun run --filter quackbox db up` | Starts the Postgres container (`down`, `reset`, `psql`, `logs`, `status`). |
 | `bun run --filter quackbox design-system` | Builds the design system if it is missing or changed. |
 | `bun run --filter @coms-console/quackbox-design-system storybook` | Runs Storybook for the design system. |
 | `bun run --filter @coms-console/quackbox-design-system build` | Builds the design system package. |
