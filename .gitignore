@@ -38,3 +38,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # VS Code config
 .vscode/
+
+# nix build output links
+result
+result-*
