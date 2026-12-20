@@ -1,5 +1,5 @@
 {
-  perSystem = { pkgs, self', ... }: {
+  perSystem = { pkgs, lib, ... }: {
     devShells.default = pkgs.mkShell {
       packages = with pkgs; [
         # node
@@ -13,8 +13,12 @@
         clippy
         rust-analyzer
 
-        #
         pkg-config
+        openssl
+      ]
+      # Tauri on Linux renders through WebKitGTK; macOS uses the system WKWebView,
+      # so the GTK/WebKit stack is only needed (and only builds) on Linux.
+      ++ lib.optionals stdenv.hostPlatform.isLinux [
         at-spi2-atk
         atkmm
         cairo
@@ -27,7 +31,6 @@
         libsoup_3
         pango
         webkitgtk_4_1
-        openssl
       ];
       env.RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
     };

@@ -1,5 +1,5 @@
 {
-  perSystem = { pkgs, self', ...}: {
+  perSystem = { pkgs, lib, ... }: {
     devShells.quackbox = pkgs.mkShell {
       packages = with pkgs; [
         # node
@@ -9,7 +9,6 @@
         # rust
         cargo
         clippy
-        # rust-src
         rustc
         rustfmt
         rust-analyzer
@@ -19,6 +18,14 @@
 
         # native build deps
         pkg-config
+        openssl
+
+        postgresql
+        libpq
+      ]
+      # Tauri on Linux renders through WebKitGTK; macOS uses the system WKWebView,
+      # so the GTK/WebKit stack is only needed (and only builds) on Linux.
+      ++ lib.optionals stdenv.hostPlatform.isLinux [
         gobject-introspection
         at-spi2-atk
         atkmm
@@ -32,16 +39,13 @@
         libsoup_3
         pango
         webkitgtk_4_1
-        openssl
-
-        pkgs.postgresql
-        pkgs.libpq
-
       ];
-      env.RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
-      env.GIO_MODULE_DIR = "${pkgs.glib-networking}/lib/gio/modules/";
-      env.LD_LIBRARY_PATH = "${pkgs.postgresql.lib}/lib:$LD_LIBRARY_PATH";
+      env = {
+        RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
+      } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        GIO_MODULE_DIR = "${pkgs.glib-networking}/lib/gio/modules/";
+        LD_LIBRARY_PATH = "${pkgs.postgresql.lib}/lib";
+      };
     };
-    
   };
 }
