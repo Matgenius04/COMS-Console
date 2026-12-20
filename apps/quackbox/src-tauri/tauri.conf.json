@@ -1,7 +1,7 @@
 {
   "build": {
-    "beforeBuildCommand": "npm run build",
-    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "bun run build",
+    "beforeDevCommand": "bun run dev",
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173"
   },
@@ -42,8 +42,7 @@
       "deb": {
         "depends": []
       }
-    },
-    "createUpdaterArtifacts": "v1Compatible"
+    }
   },
   "productName": "coms-console-launcher",
   "mainBinaryName": "coms-console-launcher",

@@ -1,15 +1,16 @@
 # COMS Console Monorepo
 
-## Requirements
+## Getting Started
 
-- Nix (package manager): https://nixos.org/download/
-  - Experimental flakes must be enabled: https://nixos.wiki/wiki/Flakes
-- direnv (optional): https://direnv.net/docs/installation.html
-- nix-direnv (optional): https://github.com/nix-community/nix-direnv#installation
+See **[docs/DEVELOPER_SETUP.md](docs/DEVELOPER_SETUP.md)** for the full setup guide (macOS, Windows/WSL2, Linux).
 
-## In-Depth Dev Setup Guide
+In short: install Nix (flakes enabled) and direnv, then:
 
-[WIP]()
+```bash
+bun install                     # from the repo root, inside the Nix shell
+cd apps/quackbox && direnv allow
+cargo tauri dev                 # run the launcher
+```
 
 ## Directory Structure
 
@@ -166,8 +167,10 @@ This project uses Nix for development environments and CI/CD, and Bun for JavaSc
 | Command | Description |
 | --- | --- |
 | `bun install` | Installs dependencies for all projects in the monorepo. |
-| `bun list` | Lists installed Bun dependencies across JavaScript subprojects. |
+| `bun run --filter quackbox tauri dev` | Runs the Quackbox launcher (Tauri + frontend). Builds the design system first if needed. |
 | `bun run --filter quackbox dev` | Runs only the Quackbox frontend. |
-| `bun run --filter quackbox tauri dev` | Runs the Quackbox launcher (Tauri + frontend). |
+| `bun run --filter quackbox design-system` | Builds the design system if it is missing or changed. |
 | `bun run --filter @coms-console/quackbox-design-system storybook` | Runs Storybook for the design system. |
-| `bun run --filter @coms-console/quackbox-design-system build` | Builds the design system package for launcher UI usage. |
+| `bun run --filter @coms-console/quackbox-design-system build` | Builds the design system package. |
+
+See [docs/DEVELOPER_SETUP.md](docs/DEVELOPER_SETUP.md#bun-command-reference) for the full list.

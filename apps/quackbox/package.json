@@ -4,10 +4,11 @@
   "description": "Coms Console Launcher",
   "main": "index.jsx",
   "scripts": {
-    "build": "vite build",
-    "dev": "vite",
+    "build": "bun scripts/ensure-design-system.mjs && vite build",
+    "dev": "bun scripts/ensure-design-system.mjs && vite",
     "tauri": "tauri",
-    "cargo": "cd src-tauri && cargo"
+    "cargo": "cd src-tauri && cargo",
+    "design-system": "bun scripts/ensure-design-system.mjs"
   },
   "author": "Kenzie & Matt",
   "license": "ISC",
