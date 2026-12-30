@@ -5,7 +5,76 @@ If you're interested in learning more about the structure of the frontend, take 
 
 The backend is mostly undocumented, though some functions are documented using rust docstrings. To generate docs, navigate to the src-tauri directory and run `cargo doc --open`. That command will run and generate the current documentation on any declared modules.
 
+## Contribution Workflow
+
+All contributions come from forks. Fork the project, push your work to a feature branch on your fork, and open a pull request from there. Don't push feature branches to `rit-coms/COMS-Console` itself; this keeps its branch list short.
+
+Pull requests target `dev/monorepo`, where current development happens, not `main`.
+
+### 1. Fork and clone
+
+[Fork rit-coms/COMS-Console](https://github.com/rit-coms/COMS-Console/fork), then clone your fork and add the original repository as `upstream`:
+
+```bash
+git clone https://github.com/<your-username>/COMS-Console.git
+cd COMS-Console
+git remote add upstream https://github.com/rit-coms/COMS-Console.git
+git fetch upstream
+```
+
+If you already have a clone of `rit-coms/COMS-Console`, create the fork and repoint your remotes instead of cloning again:
+
+```bash
+git remote rename origin upstream
+git remote add origin https://github.com/<your-username>/COMS-Console.git
+```
+
+### 2. Create a feature branch
+
+Start each change on its own branch from the latest `dev/monorepo`:
+
+```bash
+git fetch upstream
+git switch --no-track -c <your-branch> upstream/dev/monorepo
+```
+
+`--no-track` keeps a plain `git push` from aiming at the original repository.
+
+To set up your environment and run the launcher, follow the [developer setup guide](docs/DEVELOPER_SETUP.md).
+
+### 3. Push to your fork and open a pull request
+
+```bash
+git push -u origin <your-branch>
+```
+
+On GitHub, open a pull request with these settings and fill in the template:
+
+| Setting | Value |
+| --- | --- |
+| Base repository | `rit-coms/COMS-Console` |
+| Base branch | `dev/monorepo` (GitHub preselects `main`, so change it) |
+| Head repository | `<your-username>/COMS-Console` |
+| Compare branch | `<your-branch>` |
+
+Push more commits to the same branch to update the pull request.
+
+### 4. Keep your branch up to date
+
+If `dev/monorepo` moves on while your pull request is open, merge it into your branch:
+
+```bash
+git fetch upstream
+git merge upstream/dev/monorepo
+git push
+```
+
+After the pull request is merged, delete the branch from your fork.
+
 ## Developer Setup
+> [!IMPORTANT]
+> The rest of this page describes the layout before the monorepo. For `dev/monorepo`, follow [docs/DEVELOPER_SETUP.md](docs/DEVELOPER_SETUP.md) instead.
+
 > [!NOTE]
 > It's not necessary to install Homebrew or nvm, but it's highly recommended to install this way if it's your first time using these tools. These package managers will help differentiate dependency versions in between other projects.
 ### macOS

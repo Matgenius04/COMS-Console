@@ -111,10 +111,17 @@ root each time instead.
 
 ## 3. Clone and enter the dev shell
 
+Contributions come from forks, so
+[fork rit-coms/COMS-Console](https://github.com/rit-coms/COMS-Console/fork)
+first and clone your fork. [CONTRIBUTING.md](../CONTRIBUTING.md) covers the
+full workflow, including how to open a pull request.
+
 ```bash
-git clone https://github.com/Matgenius04/COMS-Console.git
+git clone https://github.com/<your-username>/COMS-Console.git
 cd COMS-Console
-git checkout dev/monorepo
+git remote add upstream https://github.com/rit-coms/COMS-Console.git
+git fetch upstream
+git switch --no-track -c <your-branch> upstream/dev/monorepo
 
 direnv allow                 # root shell (bun + node)
 cd apps/quackbox
