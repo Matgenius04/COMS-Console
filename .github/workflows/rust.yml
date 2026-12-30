@@ -20,7 +20,7 @@ jobs:
         path: |
           ~/.cargo/registry
           ~/.cargo/git
-          target
+          apps/quackbox/src-tauri/target
         key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
     - name: Update required packages
       run: |
@@ -28,5 +28,5 @@ jobs:
         sudo apt-get install -y libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
     - name: Run tests
       run: |
-        cd src-tauri
+        cd apps/quackbox/src-tauri
         cargo test --verbose
