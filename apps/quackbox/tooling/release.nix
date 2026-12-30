@@ -1,14 +1,11 @@
-# Release downloads for people without Nix: `nix build .#quackbox-release`
-# gives one self-contained file per platform, which the Release workflow
-# attaches to a draft GitHub release.
+# The macOS download for people without Nix: `nix build .#quackbox-release`
+# gives coms-console-launcher_<version>_<system>.app.zip, the .app with its
+# non-system libraries copied into Contents/Frameworks and re-signed ad hoc.
+# The Release workflow attaches it to a draft GitHub release.
 #
-#   macOS  coms-console-launcher_<version>_<system>.app.zip
-#          the .app with its non-system libraries copied into
-#          Contents/Frameworks and re-signed ad hoc.
-#   Linux  coms-console-launcher_<version>_<system>.AppImage
-#          the app and its whole Nix closure in one executable. Needs
-#          unprivileged user namespaces on the host (see nix-appimage).
-{ inputs, ... }: {
+# Linux has no release file: every Linux target runs Nix and gets the app
+# from the flake (`nix run`, or a NixOS config for the cabinets).
+{
   perSystem = { pkgs, lib, system, self', ... }:
     let
       app = self'.packages.quackbox;
@@ -60,17 +57,10 @@
         '';
       };
 
-      linuxAppImage = pkgs.runCommand "quackbox-release-${tauriConf.version}" { } ''
-        mkdir -p $out
-        cp ${inputs.nix-appimage.lib.${system}.mkAppImage {
-          program = lib.getExe app;
-          pname = binaryName;
-        }} "$out/${fileBase}.AppImage"
-        chmod +x "$out/${fileBase}.AppImage"
-      '';
     in
     {
-      packages.quackbox-release =
-        if pkgs.stdenv.hostPlatform.isDarwin then macosZip else linuxAppImage;
+      packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+        quackbox-release = macosZip;
+      };
     };
 }

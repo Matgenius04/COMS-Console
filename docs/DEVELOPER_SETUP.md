@@ -255,15 +255,15 @@ Single pieces build on their own too:
 | `nix build .#quackbox-frontend` | the frontend's `dist/` |
 | `nix build .#quackbox` | the app (same as `nix build`) |
 | `nix build .#bun-deps` | bun's package cache built from `bun.nix` |
-| `nix build .#quackbox-release` | a download for people without Nix: a self-contained `.app.zip` on macOS, an `.AppImage` on Linux |
+| `nix build .#quackbox-release` | macOS only: a self-contained `.app.zip` for people without Nix |
 | `nix flake check` | the app plus `cargo clippy` |
 
 CI runs these too. The `Nix build` workflow runs `nix build` and
 `nix flake check` on x86_64 Linux, arm64 Linux and macOS, plus a `nix run`
 smoke test on Linux. The
 `Release` workflow runs on pushes to `main` and `release/*` (or by hand from
-the Actions tab): it builds `.#quackbox-release` on all three and attaches the
-files to a draft GitHub release named `quackbox-v<version>`, using the version
+the Actions tab): it builds the macOS `.#quackbox-release` and attaches it to a
+draft GitHub release named `quackbox-v<version>`, using the version
 in `tauri.conf.json`. Publish the draft by hand; bump the version for the next
 one.
 
