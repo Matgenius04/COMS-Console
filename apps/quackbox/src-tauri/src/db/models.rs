@@ -9,9 +9,9 @@ use diesel::{
 };
 use serde::Serialize;
 
-/// SQLite stores timestamps as UTC `NaiveDateTime`s (the `timestamp` column type keeps
-/// `schema.rs` generatable by the diesel CLI). The models expose `DateTime<Utc>`, and this
-/// type converts between the two when reading and writing.
+/// Diesel maps SQLite's `timestamp` type to `NaiveDateTime`, which carries no time zone.
+/// We store every timestamp in UTC, so this type reads and writes that `NaiveDateTime`
+/// and converts it to and from the `DateTime<Utc>` the models expose.
 #[derive(Debug, Clone, Copy, AsExpression, FromSqlRow)]
 #[diesel(sql_type = Timestamp)]
 pub struct UtcTimestamp(NaiveDateTime);
