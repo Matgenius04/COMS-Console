@@ -204,6 +204,23 @@ database setup step. To start from scratch, quit the app and delete
 `quackbox_local.db`. Launchers from before the 2026 schema used `local.db` in
 the same folder; the current launcher ignores that file and leaves it alone.
 
+### Run and debug from VS Code
+
+1. Install the [direnv](https://marketplace.visualstudio.com/items?itemName=mkhl.direnv)
+   and [CodeLLDB](https://marketplace.visualstudio.com/items?itemName=vadimcn.vscode-lldb)
+   extensions.
+2. Open the `apps/quackbox` folder in VS Code. That's where its `.vscode/`
+   configs live. Allow direnv when VS Code asks, so it picks up the Nix tools.
+3. In **Run and Debug** (⇧⌘D / Ctrl+Shift+D), pick a config and press ▶:
+   - **Tauri Development Debug** starts Vite (`ui:dev`), builds a debug binary
+     and opens the app with hot reload.
+   - **Tauri Production Debug** builds the UI (`ui:build`), then a release
+     binary with the UI embedded.
+
+On macOS, the debugger needs `debugserver` from the Xcode Command Line Tools.
+`.vscode/settings.json` points CodeLLDB at them, because the Nix shell's
+`DEVELOPER_DIR` doesn't have it.
+
 ---
 
 ## Bun command reference
@@ -275,6 +292,7 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | `diesel: … DATABASE_URL must be set` | Run diesel from inside the `quackbox` shell (`cd apps/quackbox`, direnv) |
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
 | `tauri build` fails with `SetFile needs the Xcode Command Line Tools` (macOS) | Run `xcode-select --install` |
+| VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
 
 ## Known issues

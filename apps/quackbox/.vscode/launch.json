@@ -23,7 +23,8 @@
         "request": "launch",
         "name": "Tauri Production Debug",
         "cargo": {
-          "args": ["build", "--release", "--manifest-path=./src-tauri/Cargo.toml"]
+          // custom-protocol embeds dist/; without it the app loads devUrl
+          "args": ["build", "--release", "--features", "custom-protocol", "--manifest-path=./src-tauri/Cargo.toml"]
         },
         // task for the `beforeBuildCommand` if used, must be configured in `.vscode/tasks.json`
         "preLaunchTask": "ui:build"
