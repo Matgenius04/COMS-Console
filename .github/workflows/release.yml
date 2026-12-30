@@ -76,7 +76,8 @@ jobs:
               --notes "Built by the Release workflow from ${GITHUB_SHA} on ${GITHUB_REF_NAME}.
 
           - macOS (Apple Silicon): unzip the .app.zip. The app is signed ad hoc, so the first launch needs right-click > Open.
-          - Linux with Nix: nix run github:${GITHUB_REPOSITORY}/${GITHUB_SHA}"
+          - Linux with Nix: nix run github:${GITHUB_REPOSITORY}/${GITHUB_SHA}
+          - Windows: the same command inside WSL2 with Nix installed; the window opens through WSLg."
           fi
 
           gh release upload "$tag" dist/* --clobber

@@ -52,7 +52,16 @@ the extra step listed under it.
 4. Then do the *Enable flakes* step below.
 5. Clone and work on the repo inside the WSL filesystem (for example
    `~/code`), not under `/mnt/c`. Builds on `/mnt/c` are very slow. The
-   launcher window opens on your Windows desktop through WSLg.
+   launcher window opens on your Windows desktop through WSLg, which needs
+   WSL2 (Windows 11, or Windows 10 with WSL from the Microsoft Store). Check
+   with `wsl --version`.
+
+Prefer NixOS to Ubuntu? Install
+**[NixOS-WSL](https://nix-community.github.io/NixOS-WSL/install.html)**
+instead (`wsl --install --from-file nixos.wsl`), turn on flakes with
+`nix.settings.experimental-features = [ "nix-command" "flakes" ];` in
+`/etc/nixos/configuration.nix`, and skip steps 2 to 4. Windows on Arm gets the
+`aarch64-linux` build, which CI also tests.
 
 ### Linux: official Nix installer
 
@@ -245,7 +254,8 @@ from `bun.lock`, the design system, the Vite frontend, and the Tauri app (Rust
 via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
 Cargo dependency build so source edits only rebuild the app crate). The result
 is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
-entry and icons on Linux.
+entry and icons on Linux. On Windows, run both inside WSL: it is the same Linux
+build, and the window shows on the Windows desktop through WSLg.
 
 Single pieces build on their own too:
 
@@ -354,6 +364,7 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
 | `tauri build` fails with `SetFile needs the Xcode Command Line Tools` (macOS) | Run `xcode-select --install` |
 | VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
+| Blank or white launcher window under WSLg (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1`. WSLg often has no GPU path for the Nix-built WebKitGTK |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
 
 ## Known issues
