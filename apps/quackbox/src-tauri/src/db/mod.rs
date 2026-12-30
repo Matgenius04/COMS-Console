@@ -52,7 +52,7 @@ pub fn insert_game(game: &Game, db_path: &str) -> usize {
     use self::schema::game::dsl;
     let connection = &mut establish_connection(db_path);
     insert_into(dsl::game)
-        .values(game)
+        .values(game.clone()) // owned: the timestamp field converts via serialize_as
         .on_conflict_do_nothing()
         .execute(connection)
         .expect("Failed to insert game")

@@ -1,6 +1,44 @@
-use chrono::NaiveDateTime;
-use diesel::prelude::*;
+use chrono::{DateTime, NaiveDateTime, Utc};
+use diesel::{
+    deserialize::{self, FromSql, FromSqlRow},
+    expression::AsExpression,
+    prelude::*,
+    serialize::{self, Output, ToSql},
+    sql_types::Timestamp,
+    sqlite::{Sqlite, SqliteValue},
+};
 use serde::Serialize;
+
+/// SQLite stores timestamps as UTC `NaiveDateTime`s (the `timestamp` column type keeps
+/// `schema.rs` generatable by the diesel CLI). The models expose `DateTime<Utc>`, and this
+/// type converts between the two when reading and writing.
+#[derive(Debug, Clone, Copy, AsExpression, FromSqlRow)]
+#[diesel(sql_type = Timestamp)]
+pub struct UtcTimestamp(NaiveDateTime);
+
+impl From<UtcTimestamp> for DateTime<Utc> {
+    fn from(value: UtcTimestamp) -> Self {
+        value.0.and_utc()
+    }
+}
+
+impl From<DateTime<Utc>> for UtcTimestamp {
+    fn from(value: DateTime<Utc>) -> Self {
+        UtcTimestamp(value.naive_utc())
+    }
+}
+
+impl FromSql<Timestamp, Sqlite> for UtcTimestamp {
+    fn from_sql(value: SqliteValue<'_, '_, '_>) -> deserialize::Result<Self> {
+        <NaiveDateTime as FromSql<Timestamp, Sqlite>>::from_sql(value).map(UtcTimestamp)
+    }
+}
+
+impl ToSql<Timestamp, Sqlite> for UtcTimestamp {
+    fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Sqlite>) -> serialize::Result {
+        <NaiveDateTime as ToSql<Timestamp, Sqlite>>::to_sql(&self.0, out)
+    }
+}
 
 #[derive(Queryable, Selectable, Debug, Serialize)]
 #[diesel(table_name = crate::db::schema::authentication_manager)]
@@ -23,10 +61,11 @@ pub struct BelongsTo {
 pub struct Favorites {
     pub user_id: i32,
     pub game_id: i32,
-    pub favorite_time: NaiveDateTime,
+    #[diesel(deserialize_as = UtcTimestamp, serialize_as = UtcTimestamp)]
+    pub favorite_time: DateTime<Utc>,
 }
 
-#[derive(Queryable, Selectable, Debug, Serialize, Insertable)]
+#[derive(Queryable, Selectable, Debug, Clone, Serialize, Insertable)]
 #[diesel(table_name = crate::db::schema::game)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
 pub struct Game {
@@ -34,7 +73,8 @@ pub struct Game {
     pub title: String,
     pub author: String,
     pub summary: String,
-    pub release_date: NaiveDateTime,
+    #[diesel(deserialize_as = UtcTimestamp, serialize_as = UtcTimestamp)]
+    pub release_date: DateTime<Utc>,
     pub cover_image: Vec<u8>,
     pub multiplayer_id: i32,
 }
@@ -66,7 +106,8 @@ pub struct LeaderboardEntry {
     pub game_id: i32,
     pub value_num: f64,
     pub value_name: String,
-    pub lb_timestamp: NaiveDateTime,
+    #[diesel(deserialize_as = UtcTimestamp, serialize_as = UtcTimestamp)]
+    pub lb_timestamp: DateTime<Utc>,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize)]
@@ -94,8 +135,10 @@ pub struct Multiplayer {
 pub struct Plays {
     pub user_id: i32,
     pub game_id: i32,
-    pub time_begin: NaiveDateTime,
-    pub time_end: NaiveDateTime,
+    #[diesel(deserialize_as = UtcTimestamp, serialize_as = UtcTimestamp)]
+    pub time_begin: DateTime<Utc>,
+    #[diesel(deserialize_as = UtcTimestamp, serialize_as = UtcTimestamp)]
+    pub time_end: DateTime<Utc>,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize)]
@@ -104,7 +147,8 @@ pub struct Plays {
 pub struct Reviews {
     pub user_id: i32,
     pub game_id: i32,
-    pub review_time: NaiveDateTime,
+    #[diesel(deserialize_as = UtcTimestamp, serialize_as = UtcTimestamp)]
+    pub review_time: DateTime<Utc>,
     pub is_liked: bool,
 }
 
@@ -126,7 +170,8 @@ pub struct Save {
     pub user_id: i32,
     pub game_id: i32,
     pub data: Vec<u8>,
-    pub save_timestamp: NaiveDateTime,
+    #[diesel(deserialize_as = UtcTimestamp, serialize_as = UtcTimestamp)]
+    pub save_timestamp: DateTime<Utc>,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize, Insertable)]
