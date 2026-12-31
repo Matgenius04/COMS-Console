@@ -1,69 +1,26 @@
 #!/usr/bin/env bun
-// Builds libs/quackbox-design-system if its dist/ is missing or its inputs
-// changed since the last build. Runs before `vite` / `vite build`, so it also
-// covers `cargo tauri dev` and `cargo tauri build` (via beforeDev/BuildCommand).
-//
-// Change detection hashes file contents (not mtimes), so a git checkout that
-// only touches timestamps does not trigger a rebuild. Set FORCE_DS_BUILD=1 to
-// rebuild anyway.
+// Builds libs/quackbox-design-system when its dist/ is missing or its sources
+// changed since the last build (compared by content hash, so timestamp-only
+// changes don't count). Runs before `vite` / `vite build`, so it also covers
+// `cargo tauri dev` and `cargo tauri build`. FORCE_DS_BUILD=1 rebuilds anyway.
+import { $, CryptoHasher, Glob } from "bun"
+import { dirname } from "node:path"
 
-import { createHash } from "node:crypto"
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
-import { join, relative, resolve, dirname } from "node:path"
-import { fileURLToPath } from "node:url"
-import { spawnSync } from "node:child_process"
+// Find the library through its workspace package name instead of a relative path.
+const lib = dirname(Bun.resolveSync("@coms-console/quackbox-design-system/package.json", import.meta.dir))
+const stamp = Bun.file(`${lib}/dist/.build-hash`)
+// Sorted so the hash doesn't depend on filesystem order. Glob skips dotfiles (.DS_Store).
+const files = ["package.json", "vite.config.ts", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json",
+  ...new Glob("src/**/*").scanSync(lib)].sort()
 
-const here = dirname(fileURLToPath(import.meta.url))
-const libDir = resolve(here, "../../../libs/quackbox-design-system")
-const distDir = join(libDir, "dist")
-const stampFile = join(distDir, ".build-hash")
+const hasher = new CryptoHasher("sha256")
+for (const file of files) hasher.update(file).update(await Bun.file(`${lib}/${file}`).bytes())
+const hash = hasher.digest("hex")
 
-// Everything that affects the library's build output.
-const inputs = ["src", "package.json", "vite.config.ts", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json"]
-
-function walk(path, out) {
-  if (!existsSync(path)) return
-  if (statSync(path).isDirectory()) {
-    for (const name of readdirSync(path).sort()) {
-      if (name === ".DS_Store") continue
-      walk(join(path, name), out)
-    }
-  } else {
-    out.push(path)
-  }
+if (!process.env.FORCE_DS_BUILD && (await stamp.exists()) && (await stamp.text()) === hash) {
+  console.log("[design-system] up to date")
+} else {
+  console.log("[design-system] building...")
+  await $`bun run build`.cwd(lib)
+  await Bun.write(stamp, hash)
 }
-
-function hashInputs() {
-  const files = []
-  for (const input of inputs) walk(join(libDir, input), files)
-  const hash = createHash("sha256")
-  for (const file of files) {
-    hash.update(relative(libDir, file))
-    hash.update("\0")
-    hash.update(readFileSync(file))
-    hash.update("\0")
-  }
-  return hash.digest("hex")
-}
-
-const current = hashInputs()
-const previous = existsSync(stampFile) ? readFileSync(stampFile, "utf8").trim() : null
-const entry = join(distDir, "quackbox-design-system.es.js")
-
-if (!process.env.FORCE_DS_BUILD && previous === current && existsSync(entry)) {
-  console.log("[design-system] up to date, skipping build")
-  process.exit(0)
-}
-
-const reason = !existsSync(entry) ? "not built yet" : previous ? "sources changed" : "no build stamp"
-console.log(`[design-system] building (${reason})...`)
-
-const result = spawnSync("bun", ["run", "build"], { cwd: libDir, stdio: "inherit" })
-
-if (result.status !== 0) {
-  console.error("[design-system] build failed")
-  process.exit(result.status ?? 1)
-}
-
-writeFileSync(stampFile, current + "\n")
-console.log("[design-system] build complete")
