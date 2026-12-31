@@ -44,7 +44,8 @@ jobs:
         run: nix flake check -L
 
       # nix run must start the app and keep it running; `timeout` ending it
-      # (exit 124) is the pass case, any earlier exit is a crash.
+      # (exit 124) is the pass case, any earlier exit is a crash. The app outlives a
+      # crashed WebKit web process (blank window), so check the log for that too.
       - name: nix run smoke test (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -55,3 +56,7 @@ jobs:
           set -e
           echo "exit status: $status"
           [ "$status" -eq 124 ]
+          if grep -q "Could not create default EGL display" run.log; then
+            echo "::error::WebKit found no EGL driver, so the launcher window is blank."
+            exit 1
+          fi

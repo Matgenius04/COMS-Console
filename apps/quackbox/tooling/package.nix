@@ -7,7 +7,7 @@
 # The Rust side goes through crane-tauri, which caches the Cargo dependency
 # build separately so source edits only rebuild the app crate.
 { inputs, ... }: {
-  perSystem = { pkgs, lib, self', bunInstall, ... }:
+  perSystem = { pkgs, lib, self', bunInstall, graphicsFallback, ... }:
     let
       tauriConf = lib.importJSON ../src-tauri/tauri.conf.json;
       binaryName = tauriConf.mainBinaryName;
@@ -75,6 +75,12 @@
       # it is the plain .app bundle.
       app = tauri.wrappedApp.overrideAttrs (old: {
         meta = (old.meta or { }) // { mainProgram = binaryName; };
+      } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.makeShellWrapper ];
+        # A second, shell wrapper, because the driver check has to happen at launch.
+        postFixup = (old.postFixup or "") + ''
+          wrapProgramShell "$out/bin/${binaryName}" --run ". ${graphicsFallback}"
+        '';
       });
 
       # Launch the binary inside the .app on macOS so the bundle's Info.plist

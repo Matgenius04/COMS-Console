@@ -221,6 +221,22 @@ is fixed in `main.rs`, so dev runs apply migrations and save data there too.
 The `diesel-dev.db` file under `src-tauri/target/` is only for the diesel CLI
 (see [Database migrations](#database-migrations-diesel-appsquackboxsrc-tauri)); the app never reads it.
 
+### Graphics drivers on Linux other than NixOS
+
+Nix-built apps look for graphics drivers in `/run/opengl-driver`, which only
+NixOS has. When it's missing, the `quackbox` shell and `nix run` use Mesa from
+nixpkgs instead, by setting `__EGL_VENDOR_LIBRARY_FILENAMES` and
+`GBM_BACKENDS_PATH`. Your distro's own Mesa isn't used.
+
+- **Intel and AMD:** Mesa has drivers for these GPUs.
+- **NVIDIA with the proprietary driver:** not tested. Mesa can't use that
+  driver, so expect slow software rendering, or a blank window. For GPU
+  rendering, start the app through [nixGL](https://github.com/nix-community/nixGL).
+- **Your own choice:** if you set `__EGL_VENDOR_LIBRARY_FILENAMES` or
+  `__EGL_VENDOR_LIBRARY_DIRS` first, neither variable is changed.
+
+Games started from the launcher inherit these variables.
+
 ### Run and debug from VS Code
 
 1. Install the [direnv](https://marketplace.visualstudio.com/items?itemName=mkhl.direnv)
@@ -364,7 +380,8 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
 | `tauri build` fails with `SetFile needs the Xcode Command Line Tools` (macOS) | Run `xcode-select --install` |
 | VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
-| Blank or white launcher window under WSLg (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1`. WSLg often has no GPU path for the Nix-built WebKitGTK |
+| Blank launcher window and `Could not create default EGL display: EGL_BAD_PARAMETER` in the logs (Linux/WSL) | WebKit found no graphics driver. The `quackbox` shell and `nix run` set one up outside NixOS (see [Graphics drivers](#graphics-drivers-on-linux-other-than-nixos)), so reload the shell with `direnv reload`, and check that `__EGL_VENDOR_LIBRARY_FILENAMES` isn't set to a file that doesn't exist |
+| Blank launcher window without that error (WSLg or NVIDIA) | Try `WEBKIT_DISABLE_DMABUF_RENDERER=1 nix run`, then `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
 
 ## Known issues

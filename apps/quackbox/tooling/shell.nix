@@ -1,5 +1,5 @@
 { inputs, ... }: {
-  perSystem = { pkgs, lib, system, ... }: {
+  perSystem = { pkgs, lib, system, graphicsFallback, ... }: {
     devShells.quackbox = pkgs.mkShell {
       # DATABASE_URL is for the diesel CLI only: a scratch SQLite file in cargo's
       # already-ignored target/ dir. The app, including `tauri dev`, ignores it and
@@ -15,6 +15,8 @@
           echo "warning: ''${CARGO_HOME:-$HOME/.cargo}/bin/cargo-tauri overrides the Nix Tauri CLI for 'cargo tauri'." >&2
           echo "         Remove it with 'cargo uninstall tauri-cli', or run 'cargo-tauri' directly." >&2
         fi
+      '' + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        . ${graphicsFallback}
       '';
       packages = with pkgs; [
         # On macOS /usr/bin/git is an xcrun shim that breaks once the shell
