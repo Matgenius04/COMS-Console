@@ -7,6 +7,15 @@ on:
   pull_request:
     branches: [ "main", "dev/*", "release/*", "claude/**" ]
 
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older run. Pushes to a branch each
+# keep their own run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
@@ -15,7 +24,7 @@ jobs:
         os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest ]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: DeterminateSystems/nix-installer-action@main
 

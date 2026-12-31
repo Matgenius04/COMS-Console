@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [ "main", "dev/*", "release/*" ]
 
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older run. Pushes to a branch each
+# keep their own run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -13,9 +22,9 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Cache cargo crates
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cargo/registry
@@ -25,7 +34,7 @@ jobs:
     - name: Update required packages
       run: |
         sudo apt-get update
-        sudo apt-get install -y libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+        sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
     - name: Run tests
       run: |
         cd apps/quackbox/src-tauri
