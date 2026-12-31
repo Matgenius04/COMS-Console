@@ -107,7 +107,7 @@ git clone https://github.com/Matgenius04/COMS-Console.git
 cd COMS-Console
 git checkout dev/monorepo
 
-direnv allow                 # root shell (bun only)
+direnv allow                 # root shell (bun + node)
 cd apps/quackbox
 direnv allow                 # launcher shell (adds Tauri, Diesel, DATABASE_URL)
 cd ../..
@@ -121,7 +121,7 @@ The two shells:
 
 | Shell | Loaded by | Contains |
 | --- | --- | --- |
-| `default` | repo root `.envrc` | bun only. Enough for `bun install` and the design-system library; Bun stands in for `node` when a tool asks for it |
+| `default` | repo root `.envrc` | bun and node (node ships the npm that Storybook needs to start). Enough for `bun install` and the design-system library |
 | `quackbox` | `apps/quackbox/.envrc` | git, node, bun, cargo/rustc/clippy/rustfmt/rust-analyzer, cargo-tauri, diesel-cli (SQLite), pkg-config, openssl (+ GTK/WebKit on Linux); exports `DATABASE_URL` for the diesel CLI |
 
 **Use the `quackbox` shell for launcher work.** Run launcher commands from
@@ -267,7 +267,7 @@ without it. The output is the same.
 | `bun run --filter @coms-console/quackbox-design-system build-storybook` | `bun run build-storybook` | Static Storybook build |
 
 `libs/quackbox-design-system` has no `.envrc` of its own, so direnv gives it the
-repo-root shell (bun only), which is all these commands need. Building the
+repo-root shell (bun + node), which is all these commands need. Building the
 library by hand clears `dist/`, so the launcher's next `dev` or `build` rebuilds
 it once more before skipping again.
 

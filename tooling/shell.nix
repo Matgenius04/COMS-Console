@@ -6,7 +6,12 @@
     # toolchain, so on macOS it doesn't point DEVELOPER_DIR at the Nix SDK and
     # the system git keeps working.
     devShells.default = pkgs.mkShellNoCC {
-      packages = [ pkgs.bun ];
+      packages = [
+        pkgs.bun
+        # Storybook looks for npm/pnpm/yarn on PATH and refuses to start
+        # without one, so keep nodejs (which ships npm) here too.
+        pkgs.nodejs
+      ];
     };
   };
 }
