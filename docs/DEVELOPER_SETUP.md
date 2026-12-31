@@ -312,9 +312,8 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 
 ## Known issues
 
-- `build-storybook` currently fails (`Missing "./internal/theming" specifier`)
-  because the design system mixes Storybook 8 and 10 packages.
 - The game API's `GET /api/v1/leaderboard` is not implemented yet.
 - `DATABASE_URL` only affects the diesel CLI. The app's database path is
   fixed to `<app data dir>/quackbox_local.db` in `src-tauri/src/main.rs`.
-- The GitHub workflows still point at the pre-monorepo layout.
+- The `main.yml` and `pi.yml` GitHub workflows still use the pre-monorepo
+  layout and npm. `rust.yml` already builds from `apps/quackbox/src-tauri`.
