@@ -8,6 +8,12 @@
         mkdir -p "$_qb_target"
         export DATABASE_URL="$_qb_target/diesel-dev.db"
         unset _qb_target
+        # cargo runs subcommands from ~/.cargo/bin before PATH, so an old
+        # `cargo install tauri-cli` would shadow this shell's Tauri v2 CLI.
+        if [ -x "''${CARGO_HOME:-$HOME/.cargo}/bin/cargo-tauri" ]; then
+          echo "warning: ''${CARGO_HOME:-$HOME/.cargo}/bin/cargo-tauri overrides the Nix Tauri CLI for 'cargo tauri'." >&2
+          echo "         Remove it with 'cargo uninstall tauri-cli', or run 'cargo-tauri' directly." >&2
+        fi
       '';
       packages = with pkgs; [
         # On macOS /usr/bin/git is an xcrun shim that breaks once the shell

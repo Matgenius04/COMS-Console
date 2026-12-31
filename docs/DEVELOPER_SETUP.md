@@ -290,6 +290,7 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | Symptom | Fix |
 | --- | --- |
 | `direnv: error .envrc is blocked` | Run `direnv allow` in that directory |
+| `cargo tauri` fails with `Additional properties are not allowed ('devUrl', 'frontendDist' …)` | An old Tauri v1 CLI in `~/.cargo/bin` is shadowing the shell's v2 one (cargo looks there first). Run `cargo uninstall tauri-cli`, or call `cargo-tauri` directly. The shell prints a warning when it finds one |
 | `Failed to resolve entry for package "@coms-console/quackbox-design-system"` | Run `bun run design-system` (or `FORCE_DS_BUILD=1 bun run design-system`) |
 | `all-games.json not found` in the logs, empty library | Do step 5 |
 | `diesel: … DATABASE_URL must be set` | Run diesel from inside the `quackbox` shell (`cd apps/quackbox`, direnv) |
