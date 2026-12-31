@@ -59,8 +59,8 @@
         src = ./..;
         # diesel_migrations embeds these at compile time.
         extraFileset = ../src-tauri/migrations;
-        # diesel's postgres backend links libpq.
-        extraBuildInputs = [ pkgs.libpq ];
+        # diesel uses SQLite, and libsqlite3-sys builds its bundled copy, so no
+        # system database library is needed.
         craneArgs = {
           # The crate's tests need a live database; `nix build` only compiles.
           doCheck = false;
