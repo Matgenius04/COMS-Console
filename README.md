@@ -7,8 +7,9 @@ See **[docs/DEVELOPER_SETUP.md](docs/DEVELOPER_SETUP.md)** for the full setup gu
 In short: install Nix (flakes enabled) and direnv, then:
 
 ```bash
+direnv allow                    # repo root: JS + Rust basics
 bun install                     # from the repo root, inside the Nix shell
-cd apps/quackbox && direnv allow
+cd apps/quackbox && direnv allow   # launcher shell: adds Tauri, Diesel, DATABASE_URL
 cargo tauri dev                 # run the launcher
 ```
 
