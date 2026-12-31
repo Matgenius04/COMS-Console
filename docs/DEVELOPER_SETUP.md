@@ -207,6 +207,11 @@ database setup step. To start from scratch, quit the app and delete
 `quackbox_local.db`. Launchers from before the 2026 schema used `local.db` in
 the same folder; the current launcher ignores that file and leaves it alone.
 
+`cargo tauri dev` (and the VS Code debug configs) use this same file: the path
+is fixed in `main.rs`, so dev runs apply migrations and save data there too.
+The `diesel-dev.db` file under `src-tauri/target/` is only for the diesel CLI
+(see [Database migrations](#database-migrations-diesel-appsquackboxsrc-tauri)); the app never reads it.
+
 ### Run and debug from VS Code
 
 1. Install the [direnv](https://marketplace.visualstudio.com/items?itemName=mkhl.direnv)
@@ -252,13 +257,18 @@ without it. The output is the same.
 
 ### Design system (`libs/quackbox-design-system`)
 
-| From the repo root | What it does |
-| --- | --- |
-| `bun run --filter @coms-console/quackbox-design-system build` | Build the library into `dist/` |
-| `bun run --filter @coms-console/quackbox-design-system dev` | Vite dev server for the library |
-| `bun run --filter @coms-console/quackbox-design-system lint` | ESLint |
-| `bun run --filter @coms-console/quackbox-design-system storybook` | Storybook on `localhost:6006` |
-| `bun run --filter @coms-console/quackbox-design-system build-storybook` | Static Storybook build |
+| From the repo root | From `libs/quackbox-design-system` | What it does |
+| --- | --- | --- |
+| `bun run --filter @coms-console/quackbox-design-system build` | `bun run build` | Build the library into `dist/` |
+| `bun run --filter @coms-console/quackbox-design-system dev` | `bun run dev` | Vite dev server for the library |
+| `bun run --filter @coms-console/quackbox-design-system lint` | `bun run lint` | ESLint |
+| `bun run --filter @coms-console/quackbox-design-system storybook` | `bun run storybook` | Storybook on `localhost:6006` |
+| `bun run --filter @coms-console/quackbox-design-system build-storybook` | `bun run build-storybook` | Static Storybook build |
+
+`libs/quackbox-design-system` has no `.envrc` of its own, so direnv gives it the
+repo-root shell (bun only), which is all these commands need. Building the
+library by hand clears `dist/`, so the launcher's next `dev` or `build` rebuilds
+it once more before skipping again.
 
 ### Database migrations (Diesel, `apps/quackbox/src-tauri`)
 

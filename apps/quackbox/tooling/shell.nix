@@ -1,8 +1,9 @@
 {
   perSystem = { pkgs, lib, ... }: {
     devShells.quackbox = pkgs.mkShell {
-      # Scratch SQLite DB for the diesel CLI only (the app uses its own file in
-      # the app data dir). It lives in cargo's already-ignored target/ dir.
+      # DATABASE_URL is for the diesel CLI only: a scratch SQLite file in cargo's
+      # already-ignored target/ dir. The app, including `tauri dev`, ignores it and
+      # always uses quackbox_local.db in the app data dir (path set in main.rs).
       shellHook = ''
         _qb_target="$(git rev-parse --show-toplevel 2>/dev/null || pwd)/apps/quackbox/src-tauri/target"
         mkdir -p "$_qb_target"
@@ -61,9 +62,12 @@
         pango
         webkitgtk_4_1
       ]
-      # Tauri's .dmg bundler calls SetFile, which ships with the Xcode Command
-      # Line Tools. Inside the Nix shell DEVELOPER_DIR points at the Nix Apple
-      # SDK, which lacks it, so route SetFile back to the system CLT.
+      # Only the .dmg step of `tauri build` needs this: the bundle_dmg.sh script in
+      # the npm Tauri CLI (`bun run tauri build`) runs `SetFile -c icnC` to give the
+      # disk image its volume icon. SetFile ships with the Xcode Command Line Tools,
+      # and /usr/bin/SetFile is an xcrun shim that looks it up through
+      # DEVELOPER_DIR. This shell points DEVELOPER_DIR at the Nix Apple SDK, which
+      # has no SetFile, so route it back to the system CLT.
       ++ lib.optionals stdenv.hostPlatform.isDarwin [
         (writeShellScriptBin "SetFile" ''
           if [ ! -x /Library/Developer/CommandLineTools/usr/bin/SetFile ]; then

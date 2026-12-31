@@ -17,137 +17,19 @@ cargo tauri dev                 # run the launcher
 
 ```text
 .
-|-- flake.nix
-|-- package.json
-|-- README.md
-|-- tsconfig.json
+|-- flake.nix                  Nix flake: collects every shell.nix below
+|-- package.json               Bun workspace root (apps/*, libs/*) and shared version catalog
+|-- tooling/shell.nix          Repo-root dev shell (bun only)
+|-- docs/                      Developer setup guide
 |-- apps/
-|   `-- quackbox/
-|       |-- CONTRIBUTE.md
-|       |-- index.html
-|       |-- LICENSE
-|       |-- package.json
-|       |-- pnpm-lock.yaml
-|       |-- README.md
-|       |-- tsconfig.json
-|       |-- vite.config.ts
-|       |-- src/
-|       |   |-- App.jsx
-|       |   |-- index.css
-|       |   |-- index.jsx
-|       |   |-- README.md
-|       |   |-- assets/
-|       |   |   `-- videos/
-|       |   |-- components/
-|       |   |   |-- FilterModal.jsx
-|       |   |   |-- Footer.jsx
-|       |   |   |-- GameGallery.jsx
-|       |   |   |-- GameInfoModal.jsx
-|       |   |   |-- Navigation.jsx
-|       |   |   `-- SearchModal.jsx
-|       |   |-- context/
-|       |   |   |-- contexts.jsx
-|       |   |   |-- GamepadContext.jsx
-|       |   |   |-- Keybinds.md
-|       |   |   |-- NavigationContext.jsx
-|       |   |   |-- PageContext.jsx
-|       |   |   `-- ToastContext.jsx
-|       |   |-- hooks/
-|       |   |   `-- useModal.ts
-|       |   |-- pages/
-|       |   |   |-- ControllerConnectPage.jsx
-|       |   |   |-- HomePage.jsx
-|       |   |   `-- LandingPage.jsx
-|       |   `-- styles/
-|       |       |-- FilterModal.css
-|       |       |-- Footer.css
-|       |       |-- GameGallery.css
-|       |       |-- GameInfoModal.css
-|       |       |-- HomePage.css
-|       |       |-- Navigation.css
-|       |       `-- SearchModal.css
-|       |-- src-tauri/
-|       |   |-- backend-api.md
-|       |   |-- build.rs
-|       |   |-- Cargo.toml
-|       |   |-- diesel.toml
-|       |   |-- tauri.conf.json
-|       |   |-- capabilities/
-|       |   |   |-- desktop.json
-|       |   |   `-- migrated.json
-|       |   |-- gen/
-|       |   |   `-- schemas/
-|       |   |       `-- ...
-|       |   |-- icons/
-|       |   |-- migrations/
-|       |   |   |-- 2025-02-21-043342_create_leaderboard/
-|       |   |   |-- 2025-02-21-211725_create_users/
-|       |   |   |-- 2025-02-21-211832_create_saves/
-|       |   |   `-- 2025-02-21-213304_create_games/
-|       |   |-- src/
-|       |   |   |-- lib.rs
-|       |   |   |-- main.rs
-|       |   |   |-- db/
-|       |   |   |-- frontend_api/
-|       |   |   `-- game_dev_api/
-|       |   |-- target/
-|       |   |   |-- CACHEDIR.TAG
-|       |   |   `-- debug/
-|       |   `-- tests/
-|       |       `-- integration_tests.rs
-|       `-- tooling/
-|           `-- shell.nix
-|-- libs/
-|   `-- quackbox-design-system/
-|       |-- eslint.config.js
-|       |-- LICENSE
-|       |-- package.json
-|       |-- README.md
-|       |-- tsconfig.app.json
-|       |-- tsconfig.json
-|       |-- tsconfig.node.json
-|       |-- vite.config.ts
-|       |-- public/
-|       |   `-- assets/
-|       `-- src/
-|           |-- global.d.ts
-|           |-- index.ts
-|           |-- components/
-|           |   |-- Action Button/
-|           |   |-- Alert/
-|           |   |-- Button/
-|           |   |-- Button Group/
-|           |   |-- Caret/
-|           |   |-- Carousel/
-|           |   |-- Checkbox/
-|           |   |-- Checkbox Group/
-|           |   |-- Close Button/
-|           |   |-- Container/
-|           |   |-- Game/
-|           |   |-- Icon/
-|           |   |-- Icon Button/
-|           |   |-- Keyboard/
-|           |   |-- Link/
-|           |   |-- Logo/
-|           |   |-- Modal/
-|           |   |-- Pill/
-|           |   |-- Player Tile/
-|           |   |-- PlayerContainer/
-|           |   |-- Radio/
-|           |   |-- Radio Group/
-|           |   |-- Search/
-|           |   |-- Table/
-|           |   |-- Tabs/
-|           |   |-- Toast/
-|           |   `-- Typography/
-|           |-- styles/
-|           |   `-- globals.css
-|           `-- types/
-|               |-- base.ts
-|               |-- index.ts
-|               `-- types.ts
-`-- tooling/
-    `-- shell.nix
+|   `-- quackbox/              Desktop launcher (Tauri)
+|       |-- src/               React frontend
+|       |-- src-tauri/         Rust backend: app, game API, Diesel migrations
+|       |-- scripts/           Build helpers (design-system auto-build)
+|       |-- tooling/shell.nix  Launcher dev shell (Rust, Tauri, Diesel)
+|       `-- .vscode/           Run/debug configs for the launcher
+`-- libs/
+    `-- quackbox-design-system/  Shared React component library used by the launcher
 ```
 
 ## Tooling Explanation
