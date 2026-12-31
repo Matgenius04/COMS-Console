@@ -5,9 +5,7 @@ const config: StorybookConfig = {
     stories: ["../src/**/*.mdx", "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
     addons: [
         "@storybook/addon-docs",
-        "@storybook/addon-essentials",
-        "@chromatic-com/storybook",
-        "@storybook/addon-interactions"
+        "@chromatic-com/storybook"
     ],
     framework: {
         name: "@storybook/react-vite",
