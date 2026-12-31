@@ -107,7 +107,7 @@ git clone https://github.com/Matgenius04/COMS-Console.git
 cd COMS-Console
 git checkout dev/monorepo
 
-direnv allow                 # root shell (JS + Rust basics)
+direnv allow                 # root shell (bun only)
 cd apps/quackbox
 direnv allow                 # launcher shell (adds Tauri, Diesel, DATABASE_URL)
 cd ../..
@@ -121,11 +121,14 @@ The two shells:
 
 | Shell | Loaded by | Contains |
 | --- | --- | --- |
-| `default` | repo root `.envrc` | node, bun, cargo/rustc/clippy/rustfmt/rust-analyzer, pkg-config, openssl (+ GTK/WebKit on Linux) |
-| `quackbox` | `apps/quackbox/.envrc` | everything above + git, cargo-tauri, diesel-cli (SQLite); exports `DATABASE_URL` for the diesel CLI |
+| `default` | repo root `.envrc` | bun only. Enough for `bun install` and the design-system library; Bun stands in for `node` when a tool asks for it |
+| `quackbox` | `apps/quackbox/.envrc` | git, node, bun, cargo/rustc/clippy/rustfmt/rust-analyzer, cargo-tauri, diesel-cli (SQLite), pkg-config, openssl (+ GTK/WebKit on Linux); exports `DATABASE_URL` for the diesel CLI |
 
 **Use the `quackbox` shell for launcher work.** Run launcher commands from
-`apps/quackbox` (or anywhere below it), or use `nix develop .#quackbox`.
+`apps/quackbox` (or anywhere below it), or use `nix develop .#quackbox`. The
+root shell has no Rust, so open `apps/quackbox` (not the repo root) in your
+editor when you work on the launcher's Rust code, or rust-analyzer won't find
+cargo.
 
 ---
 

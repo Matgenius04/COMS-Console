@@ -7,7 +7,7 @@ See **[docs/DEVELOPER_SETUP.md](docs/DEVELOPER_SETUP.md)** for the full setup gu
 In short: install Nix (flakes enabled) and direnv, then:
 
 ```bash
-direnv allow                    # repo root: JS + Rust basics
+direnv allow                    # repo root: bun only
 bun install                     # from the repo root, inside the Nix shell
 cd apps/quackbox && direnv allow   # launcher shell: adds Tauri, Diesel, DATABASE_URL
 cargo tauri dev                 # run the launcher
@@ -159,7 +159,7 @@ This project uses Nix for development environments and CI/CD, and Bun for JavaSc
 | Command | Description | Notes |
 | --- | --- | --- |
 | `nix develop .#quackbox` | Loads dependencies for working on the Quackbox launcher. | Automatically activates when working in `apps/quackbox` (if direnv is configured). |
-| `nix develop .` | Loads global environment dependencies for the monorepo. | Useful from the repo root. |
+| `nix develop .` | Loads the minimal repo-root shell (bun only). | Enough for `bun install` and the design-system library. |
 | `nix test` | Runs Nix-based tests. | WIP |
 | `nix build` | Builds using Nix definitions. | WIP |
 
