@@ -260,6 +260,7 @@ without it. The output is the same.
 | From the repo root | From `libs/quackbox-design-system` | What it does |
 | --- | --- | --- |
 | `bun run --filter @coms-console/quackbox-design-system build` | `bun run build` | Build the library into `dist/` |
+| `bun run --filter @coms-console/quackbox-design-system build:if-changed` | `bun run build:if-changed` | Build only if `dist/` is missing or the sources changed (`FORCE_DS_BUILD=1` to force). The launcher's `dev` and `build` run this first |
 | `bun run --filter @coms-console/quackbox-design-system dev` | `bun run dev` | Vite dev server for the library |
 | `bun run --filter @coms-console/quackbox-design-system lint` | `bun run lint` | ESLint |
 | `bun run --filter @coms-console/quackbox-design-system storybook` | `bun run storybook` | Storybook on `localhost:6006` |

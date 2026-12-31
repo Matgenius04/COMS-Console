@@ -4,11 +4,11 @@
   "description": "Coms Console Launcher",
   "main": "index.jsx",
   "scripts": {
-    "build": "bun scripts/ensure-design-system.mjs && vite build",
-    "dev": "bun scripts/ensure-design-system.mjs && vite",
+    "build": "bun run --filter @coms-console/quackbox-design-system build:if-changed && vite build",
+    "dev": "bun run --filter @coms-console/quackbox-design-system build:if-changed && vite",
     "tauri": "tauri",
     "cargo": "cd src-tauri && cargo",
-    "design-system": "bun scripts/ensure-design-system.mjs"
+    "design-system": "bun run --filter @coms-console/quackbox-design-system build:if-changed"
   },
   "author": "Kenzie & Matt",
   "license": "ISC",

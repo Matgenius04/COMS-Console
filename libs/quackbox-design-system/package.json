@@ -37,6 +37,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:if-changed": "bun scripts/build-if-changed.mjs",
     "lint": "eslint 'src/**/*.{ts,tsx}'",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",

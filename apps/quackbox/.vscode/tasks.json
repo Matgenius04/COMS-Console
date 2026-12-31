@@ -18,7 +18,7 @@
           "pattern": { "regexp": "^__never_matches__$" },
           "background": {
             "activeBegin": true,
-            "beginsPattern": "ensure-design-system",
+            "beginsPattern": "build:if-changed",
             "endsPattern": "ready in"
           }
         }

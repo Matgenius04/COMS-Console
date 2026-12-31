@@ -25,11 +25,11 @@ cargo tauri dev                 # run the launcher
 |   `-- quackbox/              Desktop launcher (Tauri)
 |       |-- src/               React frontend
 |       |-- src-tauri/         Rust backend: app, game API, Diesel migrations
-|       |-- scripts/           Build helpers (design-system auto-build)
 |       |-- tooling/shell.nix  Launcher dev shell (Rust, Tauri, Diesel)
 |       `-- .vscode/           Run/debug configs for the launcher
 `-- libs/
     `-- quackbox-design-system/  Shared React component library used by the launcher
+        `-- scripts/             build-if-changed.mjs: rebuilds dist/ only when sources change
 ```
 
 ## Tooling Explanation
