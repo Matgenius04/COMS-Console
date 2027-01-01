@@ -50,6 +50,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update && sudo apt-get install -y xvfb imagemagick
+          nix develop .#quackbox -c true   # build the shell before the clock starts
           Xvfb :99 -screen 0 800x600x24 &
           export DISPLAY=:99
           nix develop .#quackbox -c nix run > run.log 2>&1 &
