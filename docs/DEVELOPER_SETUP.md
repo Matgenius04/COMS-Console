@@ -124,20 +124,37 @@ cd ../..
 
 The first load downloads the toolchain from the Nix binary cache and takes a
 few minutes. After that it's cached. You need to run `direnv allow` again
-whenever a `.envrc` changes.
+whenever a `.envrc` changes, and `direnv reload` after a `tooling/*.nix` file
+changes.
 
 The two shells:
 
 | Shell | Loaded by | Contains |
 | --- | --- | --- |
 | `default` | repo root `.envrc` | bun and node (node ships the npm that Storybook needs to start). Enough for `bun install` and the design-system library |
-| `quackbox` | `apps/quackbox/.envrc` | git, node, bun, cargo/rustc/clippy/rustfmt/rust-analyzer, cargo-tauri, diesel-cli (SQLite), pkg-config, openssl (+ GTK/WebKit on Linux); exports `DATABASE_URL` for the diesel CLI |
+| `quackbox` | `apps/quackbox/.envrc` | node, bun, cargo/rustc/clippy/rustfmt/rust-analyzer, cargo-tauri, diesel-cli (SQLite), pkg-config (+ GTK/WebKit on Linux); exports `DATABASE_URL` for the diesel CLI |
 
 **Use the `quackbox` shell for launcher work.** Run launcher commands from
 `apps/quackbox` (or anywhere below it), or use `nix develop .#quackbox`. The
 root shell has no Rust, so open `apps/quackbox` (not the repo root) in your
 editor when you work on the launcher's Rust code, or rust-analyzer won't find
 cargo.
+
+### Graphics driver (Ubuntu, WSL2 and other non-NixOS Linux)
+
+Skip this on macOS and NixOS. Apps built with Nix look for graphics drivers in
+`/run/opengl-driver`, which only NixOS creates. Without it the launcher window
+stays blank. Point it at Mesa once per machine, from the repo root:
+
+```bash
+mkdir -p ~/.local/state
+nix build --inputs-from . nixpkgs#mesa --out-link ~/.local/state/opengl-driver
+echo "L+ /run/opengl-driver - - - - $HOME/.local/state/opengl-driver" | sudo tee /etc/tmpfiles.d/opengl-driver.conf
+sudo systemd-tmpfiles --create opengl-driver.conf
+```
+
+Mesa covers Intel and AMD GPUs. NVIDIA's proprietary driver is untested: Mesa
+can't use it, so expect slow software rendering at best.
 
 ---
 
@@ -218,7 +235,7 @@ the same folder; the current launcher ignores that file and leaves it alone.
 
 `cargo tauri dev` (and the VS Code debug configs) use this same file: the path
 is fixed in `main.rs`, so dev runs apply migrations and save data there too.
-The `diesel-dev.db` file under `src-tauri/target/` is only for the diesel CLI
+The `diesel-dev.db` file under `src-tauri/` is only for the diesel CLI
 (see [Database migrations](#database-migrations-diesel-appsquackboxsrc-tauri)); the app never reads it.
 
 ### Run and debug from VS Code
@@ -255,7 +272,8 @@ via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
 Cargo dependency build so source edits only rebuild the app crate). The result
 is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
 entry and icons on Linux. On Windows, run both inside WSL: it is the same Linux
-build, and the window shows on the Windows desktop through WSLg.
+build, and the window shows on the Windows desktop through WSLg. Outside NixOS,
+`nix run` needs the *Graphics driver* part of step 3.
 
 Single pieces build on their own too:
 
@@ -264,13 +282,13 @@ Single pieces build on their own too:
 | `nix build .#quackbox-design-system` | the design system's `dist/` |
 | `nix build .#quackbox-frontend` | the frontend's `dist/` |
 | `nix build .#quackbox` | the app (same as `nix build`) |
-| `nix build .#bun-deps` | bun's package cache built from `bun.nix` |
 | `nix build .#quackbox-release` | macOS only: a self-contained `.app.zip` for people without Nix |
 | `nix flake check` | the app plus `cargo clippy` |
 
 CI runs these too. The `Nix build` workflow runs `nix build` and
 `nix flake check` on x86_64 Linux, arm64 Linux and macOS, plus a `nix run`
-smoke test on Linux. The
+smoke test on Linux, which fails if the window is blank and attaches a
+screenshot to the run. The
 `Release` workflow runs on pushes to `main` and `release/*` (or by hand from
 the Actions tab): it builds the macOS `.#quackbox-release` and attaches it to a
 draft GitHub release named `quackbox-v<version>`, using the version
@@ -330,7 +348,7 @@ it once more before skipping again.
 ### Database migrations (Diesel, `apps/quackbox/src-tauri`)
 
 The `quackbox` shell sets `DATABASE_URL` to a scratch SQLite file,
-`apps/quackbox/src-tauri/target/diesel-dev.db` (git-ignored). It is used
+`diesel-dev.db` (git-ignored), in the folder you run diesel from. It is used
 only by the diesel CLI. The app always uses its own `quackbox_local.db`. Delete `diesel-dev.db` at any time to
 start over.
 
@@ -357,14 +375,15 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | Symptom | Fix |
 | --- | --- |
 | `direnv: error .envrc is blocked` | Run `direnv allow` in that directory |
-| `cargo tauri` fails with `Additional properties are not allowed ('devUrl', 'frontendDist' …)` | An old Tauri v1 CLI in `~/.cargo/bin` is shadowing the shell's v2 one (cargo looks there first). Run `cargo uninstall tauri-cli`, or call `cargo-tauri` directly. The shell prints a warning when it finds one |
+| `cargo tauri` fails with `Additional properties are not allowed ('devUrl', 'frontendDist' …)` | An old Tauri v1 CLI in `~/.cargo/bin` is shadowing the shell's v2 one (cargo looks there first). Run `cargo uninstall tauri-cli`, or call `cargo-tauri` directly. |
 | `Failed to resolve entry for package "@coms-console/quackbox-design-system"` | Run `bun run design-system` (or `FORCE_DS_BUILD=1 bun run design-system`) |
 | `all-games.json not found` in the logs, empty library | Do step 5 |
 | `diesel: … DATABASE_URL must be set` | Run diesel from inside the `quackbox` shell (`cd apps/quackbox`, direnv) |
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
-| `tauri build` fails with `SetFile needs the Xcode Command Line Tools` (macOS) | Run `xcode-select --install` |
+| `tauri build` can't find `SetFile` (macOS) | Run `xcode-select --install` |
+| Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Do the *Graphics driver* part of step 3 |
 | VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
-| Blank or white launcher window under WSLg (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1`. WSLg often has no GPU path for the Nix-built WebKitGTK |
+| Blank launcher window under WSLg without that error (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
 
 ## Known issues

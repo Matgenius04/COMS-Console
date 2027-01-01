@@ -26,8 +26,6 @@
           ]);
         };
 
-        inherit (bunInstall) nativeBuildInputs;
-
         configurePhase = ''
           runHook preConfigure
           cp -a ${self'.packages.quackbox-design-system} libs/quackbox-design-system/dist
@@ -64,10 +62,6 @@
         craneArgs = {
           # The crate's tests need a live database; `nix build` only compiles.
           doCheck = false;
-          # src-tauri/.cargo/config.toml sets a cross linker for Raspberry Pi
-          # builds (aarch64-linux-gnu-gcc). Building natively on aarch64-linux
-          # uses the stdenv compiler instead.
-          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER = "cc";
         };
       };
 
@@ -77,12 +71,6 @@
         meta = (old.meta or { }) // { mainProgram = binaryName; };
       });
 
-      # Launch the binary inside the .app on macOS so the bundle's Info.plist
-      # and resources apply, and the wrapped binary on Linux.
-      program =
-        if pkgs.stdenv.hostPlatform.isDarwin
-        then "${app}/Applications/${tauriConf.productName}.app/Contents/MacOS/${binaryName}"
-        else "${app}/bin/${binaryName}";
     in
     {
       packages = {
@@ -91,9 +79,10 @@
         default = app;
       };
 
-      apps = {
-        quackbox = { type = "app"; inherit program; };
-        default = { type = "app"; inherit program; };
+      # On macOS, run the binary inside the .app so the bundle's Info.plist and
+      # resources apply. Linux uses the package's mainProgram.
+      apps = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+        default.program = "${app}/Applications/${tauriConf.productName}.app/Contents/MacOS/${binaryName}";
       };
 
       checks.quackbox-clippy = craneLib.cargoClippy (tauri.commonArgs // {

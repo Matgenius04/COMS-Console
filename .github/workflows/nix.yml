@@ -43,15 +43,39 @@ jobs:
       - name: nix flake check
         run: nix flake check -L
 
-      # nix run must start the app and keep it running; `timeout` ending it
-      # (exit 124) is the pass case, any earlier exit is a crash.
+      # The same step the developer guide gives for Linux outside NixOS.
+      - name: Set up the graphics driver (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          nix build --inputs-from . nixpkgs#mesa --out-link "$RUNNER_TEMP/opengl-driver"
+          sudo ln -s "$RUNNER_TEMP/opengl-driver" /run/opengl-driver
+          sudo apt-get update && sudo apt-get install -y xvfb imagemagick
+
+      # Runs the app on a virtual display and takes a screenshot. Fails if the
+      # app has exited by then, or if the window is blank (almost no colors).
       - name: nix run smoke test (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update && sudo apt-get install -y xvfb
-          set +e
-          timeout 45 xvfb-run -a nix run 2>&1 | tee run.log
-          status=${PIPESTATUS[0]}
-          set -e
-          echo "exit status: $status"
-          [ "$status" -eq 124 ]
+          Xvfb :99 -screen 0 800x600x24 &
+          export DISPLAY=:99
+          nix run > run.log 2>&1 &
+          app=$!
+          sleep 45
+          cat run.log
+          import -window root screenshot.png
+          kill "$app" || { echo "::error::The app exited early."; exit 1; }
+          colors=$(identify -format %k screenshot.png)
+          echo "colors in the screenshot: $colors"
+          [ "$colors" -gt 50 ] || { echo "::error::The launcher window is blank."; exit 1; }
+
+      - name: Upload the screenshot
+        id: screenshot
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-${{ matrix.os }}
+          path: screenshot.png
+
+      - name: Link the screenshot from the run summary
+        if: always() && steps.screenshot.outputs.artifact-url
+        run: echo "[Launcher screenshot (${{ matrix.os }})](${{ steps.screenshot.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
