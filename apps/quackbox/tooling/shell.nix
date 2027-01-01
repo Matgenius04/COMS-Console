@@ -35,6 +35,15 @@
       # SetFile for the .dmg, debugserver). Nix's compiler works without it.
       shellHook = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
         unset DEVELOPER_DIR
+      ''
+      # Nix-built WebKitGTK only looks for graphics drivers in /run/opengl-driver,
+      # which only NixOS has. On other distros (and WSL2) it finds none and the
+      # launcher window stays blank, so use Mesa from nixpkgs there.
+      + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        if [ ! -e /run/opengl-driver ] && [ -z "''${__EGL_VENDOR_LIBRARY_FILENAMES:-}" ]; then
+          export __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json
+          export GBM_BACKENDS_PATH=${pkgs.mesa}/lib/gbm
+        fi
       '';
       env = {
         RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
