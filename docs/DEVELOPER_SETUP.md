@@ -140,21 +140,10 @@ root shell has no Rust, so open `apps/quackbox` (not the repo root) in your
 editor when you work on the launcher's Rust code, or rust-analyzer won't find
 cargo.
 
-### Graphics driver (Ubuntu, WSL2 and other non-NixOS Linux)
-
-Skip this on macOS and NixOS. Apps built with Nix look for graphics drivers in
-`/run/opengl-driver`, which only NixOS creates. Without it the launcher window
-stays blank. Point it at Mesa once per machine, from the repo root:
-
-```bash
-mkdir -p ~/.local/state
-nix build --inputs-from . nixpkgs#mesa --out-link ~/.local/state/opengl-driver
-echo "L+ /run/opengl-driver - - - - $HOME/.local/state/opengl-driver" | sudo tee /etc/tmpfiles.d/opengl-driver.conf
-sudo systemd-tmpfiles --create opengl-driver.conf
-```
-
-Mesa covers Intel and AMD GPUs. NVIDIA's proprietary driver is untested: Mesa
-can't use it, so expect slow software rendering at best.
+On Linux outside NixOS (including WSL2), the `quackbox` shell also points the
+launcher at Mesa's graphics drivers, because Nix-built apps only look for drivers
+where NixOS puts them. Mesa covers Intel and AMD GPUs. NVIDIA's proprietary
+driver is untested: Mesa can't use it, so expect slow software rendering at best.
 
 ---
 
@@ -381,7 +370,7 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | `diesel: … DATABASE_URL must be set` | Run diesel from inside the `quackbox` shell (`cd apps/quackbox`, direnv) |
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
 | `tauri build` can't find `SetFile` (macOS) | Run `xcode-select --install` |
-| Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Do the *Graphics driver* part of step 3 |
+| Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Start the launcher from the `quackbox` shell. If you already did, run `direnv reload` |
 | VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
 | Blank launcher window under WSLg without that error (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
