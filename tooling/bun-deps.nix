@@ -9,13 +9,9 @@
 # package.json postinstall), or run `bun2nix -o bun.nix` from the repo root.
 # Commit it together with bun.lock.
 { inputs, ... }: {
-  perSystem = { pkgs, lib, system, ... }:
+  perSystem = { system, ... }:
   let
     bun2nix = inputs.bun2nix.packages.${system}.default;
-
-    bunDeps = bun2nix.fetchBunDeps {
-      bunNix = ../bun.nix;
-    };
   in {
     # What a JS build needs to `bun install` the workspace: its src must be the
     # repo root and include `lockfiles`; spread `attrs` into the derivation.
@@ -28,9 +24,9 @@
         ../apps/quackbox/package.json
         ../libs/quackbox-design-system/package.json
       ];
-      nativeBuildInputs = [ bun2nix.hook ];
       attrs = {
-        inherit bunDeps;
+        nativeBuildInputs = [ bun2nix.hook ];
+        bunDeps = bun2nix.fetchBunDeps { bunNix = ../bun.nix; };
         # The workspace's install scripts (bun2nix's own postinstall) aren't
         # needed to build; our derivations write their own build and install.
         dontRunLifecycleScripts = true;
@@ -39,7 +35,5 @@
         dontUseBunInstall = true;
       };
     };
-
-    packages.bun-deps = bunDeps;
   };
 }
