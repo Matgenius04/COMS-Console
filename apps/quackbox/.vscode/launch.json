@@ -23,7 +23,12 @@
         "request": "launch",
         "name": "Tauri Production Debug",
         "cargo": {
-          "args": ["build", "--release", "--manifest-path=./src-tauri/Cargo.toml"]
+          // `custom-protocol` is a Cargo feature (src-tauri/Cargo.toml) that turns on
+          // Tauri's production mode: the UI is served from the dist/ files compiled into
+          // the binary. Without it the binary runs in dev mode and loads devUrl
+          // (http://localhost:5173), which shows a blank window when Vite isn't running.
+          // `tauri build` adds this feature itself; plain `cargo build` doesn't.
+          "args": ["build", "--release", "--features", "custom-protocol", "--manifest-path=./src-tauri/Cargo.toml"]
         },
         // task for the `beforeBuildCommand` if used, must be configured in `.vscode/tasks.json`
         "preLaunchTask": "ui:build"

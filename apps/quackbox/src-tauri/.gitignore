@@ -4,3 +4,6 @@
 
 # Env variables
 .env
+
+# Scratch database for the diesel CLI
+diesel-dev.db

@@ -16,35 +16,43 @@
         # tauri
         cargo-tauri
 
+        # database migrations
+        (diesel-cli.override {
+          postgresqlSupport = false;
+          mysqlSupport = false;
+        })
+
         # native build deps
         pkg-config
-        openssl
-
-        postgresql
-        libpq
       ]
-      # Tauri on Linux renders through WebKitGTK; macOS uses the system WKWebView,
-      # so the GTK/WebKit stack is only needed (and only builds) on Linux.
+      # Tauri on Linux renders through WebKitGTK (which brings in GTK and the rest
+      # of its stack); macOS uses the system WKWebView.
       ++ lib.optionals stdenv.hostPlatform.isLinux [
-        gobject-introspection
-        at-spi2-atk
-        atkmm
-        cairo
-        gdk-pixbuf
-        glib
-        glib-networking
-        gtk3
-        harfbuzz
-        librsvg
-        libsoup_3
-        pango
         webkitgtk_4_1
+        librsvg
       ];
+      # The Nix Apple SDK's DEVELOPER_DIR breaks the system's Xcode tools (git,
+      # SetFile for the .dmg, debugserver). Nix's compiler works without it.
+      shellHook = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+        unset DEVELOPER_DIR
+      ''
+      # Nix-built WebKitGTK only looks for graphics drivers in /run/opengl-driver,
+      # which only NixOS has. On other distros (and WSL2) it finds none and the
+      # launcher window stays blank, so use Mesa from nixpkgs there.
+      + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+        if [ ! -e /run/opengl-driver ] && [ -z "''${__EGL_VENDOR_LIBRARY_FILENAMES:-}" ]; then
+          export __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json
+          export GBM_BACKENDS_PATH=${pkgs.mesa}/lib/gbm
+        fi
+      '';
       env = {
         RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
+        # Scratch database for the diesel CLI, created in the folder you run it
+        # from. The app always uses quackbox_local.db in the app data dir.
+        DATABASE_URL = "diesel-dev.db";
       } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        # TLS support for WebKit.
         GIO_MODULE_DIR = "${pkgs.glib-networking}/lib/gio/modules/";
-        LD_LIBRARY_PATH = "${pkgs.postgresql.lib}/lib";
       };
     };
   };
