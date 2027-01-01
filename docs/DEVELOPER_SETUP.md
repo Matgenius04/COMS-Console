@@ -377,5 +377,3 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 ## Known issues
 
 - The game API's `GET /api/v1/leaderboard` is not implemented yet.
-- `DATABASE_URL` only affects the diesel CLI. The app's database path is
-  fixed to `<app data dir>/quackbox_local.db` in `src-tauri/src/main.rs`.
