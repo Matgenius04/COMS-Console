@@ -272,7 +272,8 @@ via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
 Cargo dependency build so source edits only rebuild the app crate). The result
 is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
 entry and icons on Linux. On Windows, run both inside WSL: it is the same Linux
-build, and the window shows on the Windows desktop through WSLg.
+build, and the window shows on the Windows desktop through WSLg. Outside NixOS,
+`nix run` needs the *Graphics driver* part of step 3.
 
 Single pieces build on their own too:
 
@@ -281,13 +282,13 @@ Single pieces build on their own too:
 | `nix build .#quackbox-design-system` | the design system's `dist/` |
 | `nix build .#quackbox-frontend` | the frontend's `dist/` |
 | `nix build .#quackbox` | the app (same as `nix build`) |
-| `nix build .#bun-deps` | bun's package cache built from `bun.nix` |
 | `nix build .#quackbox-release` | macOS only: a self-contained `.app.zip` for people without Nix |
 | `nix flake check` | the app plus `cargo clippy` |
 
 CI runs these too. The `Nix build` workflow runs `nix build` and
 `nix flake check` on x86_64 Linux, arm64 Linux and macOS, plus a `nix run`
-smoke test on Linux. The
+smoke test on Linux, which fails if the window is blank and attaches a
+screenshot to the run. The
 `Release` workflow runs on pushes to `main` and `release/*` (or by hand from
 the Actions tab): it builds the macOS `.#quackbox-release` and attaches it to a
 draft GitHub release named `quackbox-v<version>`, using the version
@@ -382,7 +383,7 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | `tauri build` can't find `SetFile` (macOS) | Run `xcode-select --install` |
 | Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Do the *Graphics driver* part of step 3 |
 | VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
-| Blank or white launcher window under WSLg (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1`. WSLg often has no GPU path for the Nix-built WebKitGTK |
+| Blank launcher window under WSLg without that error (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
 
 ## Known issues

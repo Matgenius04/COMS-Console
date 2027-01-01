@@ -16,8 +16,6 @@
         ]);
       };
 
-      inherit (bunInstall) nativeBuildInputs;
-
       buildPhase = ''
         runHook preBuild
         cd libs/quackbox-design-system
