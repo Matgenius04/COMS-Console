@@ -1,0 +1,25 @@
+name: TEMP mac shell test
+on:
+  pull_request:
+    branches: [ "claude/**" ]
+jobs:
+  shell:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@main
+      - name: tools in the shell
+        run: |
+          cat > /tmp/t.sh <<'S'
+          echo "DEVELOPER_DIR=${DEVELOPER_DIR-unset} SDKROOT=${SDKROOT-unset}"
+          command -v git xcrun SetFile cc; /usr/bin/git --version; git --version
+          /usr/bin/xcrun -f SetFile; /usr/bin/xcrun -f debugserver; /usr/bin/SetFile 2>&1 | head -2
+          S
+          nix develop .#quackbox -c bash /tmp/t.sh
+      - run: nix develop -c bun install --frozen-lockfile
+      - name: bun run tauri build (npm CLI, app + dmg)
+        run: cd apps/quackbox && nix develop ../..#quackbox -c bun run tauri build
+      - run: ls -R apps/quackbox/src-tauri/target/release/bundle | head -30
+      - name: release zip
+        if: always()
+        run: nix build .#quackbox-release -L -o release && ls -la release/
