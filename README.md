@@ -13,6 +13,10 @@ cd apps/quackbox && direnv allow   # launcher shell: adds Tauri, Diesel, DATABAS
 cargo tauri dev                 # run the launcher
 ```
 
+## Contributing
+
+Contributions come from forks: fork [rit-coms/COMS-Console](https://github.com/rit-coms/COMS-Console), push to a feature branch on your fork, and open a pull request against `dev/monorepo`. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the steps.
+
 ## Directory Structure
 
 ```text

@@ -75,7 +75,7 @@ The games folder is located within the user’s application data directory, whic
 > Make sure to extract the games directly into the games folder to ensure the application can locate and display them properly.
 
 ## Development
-Checkout the [developer setup guide](CONTRIBUTE.md) if you're interested in contributing.
+Checkout the [contributing guide](../../CONTRIBUTING.md) if you're interested in contributing.
 
 ## Changelog Summary
 ### Changes for v0.1.0
