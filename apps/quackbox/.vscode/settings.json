@@ -1,7 +1,7 @@
 {
-  // The Nix shell points DEVELOPER_DIR at the Nix Apple SDK, which has no
-  // debugserver, so CodeLLDB can't launch anything on macOS. Point only the
-  // debug adapter at the Xcode Command Line Tools (xcode-select --install).
+  // On macOS, CodeLLDB needs debugserver from the Xcode Command Line Tools
+  // (xcode-select --install). Point the debug adapter straight at them, so it
+  // works even if VS Code inherited a different DEVELOPER_DIR.
   "lldb.adapterEnv": {
     "DEVELOPER_DIR": "/Library/Developer/CommandLineTools"
   }
