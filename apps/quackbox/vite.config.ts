@@ -8,6 +8,9 @@ export default defineConfig({
   // Tauri expects a fixed port, fail if that port is not available
   server: {
     strictPort: true,
+    // .direnv links to the full nixpkgs source, which is enough files to exhaust
+    // Linux's inotify watch limit and crash vite. Tauri watches src-tauri itself.
+    watch: { ignored: ["**/.direnv/**", "**/src-tauri/**"] },
   },
   base: "",
   plugins: [react()],
