@@ -261,8 +261,9 @@ via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
 Cargo dependency build so source edits only rebuild the app crate). The result
 is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
 entry and icons on Linux. On Windows, run both inside WSL: it is the same Linux
-build, and the window shows on the Windows desktop through WSLg. Outside NixOS,
-`nix run` needs the *Graphics driver* part of step 3.
+build, and the window shows on the Windows desktop through WSLg. On Linux
+outside NixOS, start `nix run` from the `quackbox` shell, which supplies the
+graphics driver: `nix develop .#quackbox -c nix run`.
 
 Single pieces build on their own too:
 
