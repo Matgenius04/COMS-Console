@@ -76,7 +76,7 @@ jobs:
               --notes "Built by the Release workflow from ${GITHUB_SHA} on ${GITHUB_REF_NAME}.
 
           - macOS (Apple Silicon): unzip the .app.zip. The app is signed ad hoc, so the first launch needs right-click > Open.
-          - Linux with Nix: nix run github:${GITHUB_REPOSITORY}/${GITHUB_SHA}. Outside NixOS, set up the graphics driver first (docs/DEVELOPER_SETUP.md, step 3).
+          - Linux with Nix: nix run github:${GITHUB_REPOSITORY}/${GITHUB_SHA}. Outside NixOS, put 'nix develop github:${GITHUB_REPOSITORY}/${GITHUB_SHA}#quackbox -c' in front of it, which supplies the graphics driver.
           - Windows: the same command inside WSL2 with Nix installed; the window opens through WSLg."
           fi
 
