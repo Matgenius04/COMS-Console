@@ -320,7 +320,5 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 ## Known issues
 
 - The game API's `GET /api/v1/leaderboard` is not implemented yet.
-- `DATABASE_URL` only affects the diesel CLI. The app's database path is
-  fixed to `<app data dir>/quackbox_local.db` in `src-tauri/src/main.rs`.
-- The `main.yml` and `pi.yml` GitHub workflows still use the pre-monorepo
-  layout and npm. `rust.yml` already builds from `apps/quackbox/src-tauri`.
+- The `main.yml` and `pi.yml` GitHub workflows fail. They only run on pushes to
+  `main`, and still use npm and the pre-monorepo layout. PR #3 removes them.
