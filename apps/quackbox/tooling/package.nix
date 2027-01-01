@@ -7,7 +7,7 @@
 # The Rust side goes through crane-tauri, which caches the Cargo dependency
 # build separately so source edits only rebuild the app crate.
 { inputs, ... }: {
-  perSystem = { pkgs, lib, self', bunInstall, ... }:
+  perSystem = { pkgs, lib, self', bunInstall, mesaOutsideNixOS, ... }:
     let
       tauriConf = lib.importJSON ../src-tauri/tauri.conf.json;
       binaryName = tauriConf.mainBinaryName;
@@ -80,10 +80,14 @@
       };
 
       # On macOS, run the binary inside the .app so the bundle's Info.plist and
-      # resources apply. Linux uses the package's mainProgram.
-      apps = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-        default.program = "${app}/Applications/${tauriConf.productName}.app/Contents/MacOS/${binaryName}";
-      };
+      # resources apply.
+      apps.default.program =
+        if pkgs.stdenv.hostPlatform.isDarwin
+        then "${app}/Applications/${tauriConf.productName}.app/Contents/MacOS/${binaryName}"
+        else pkgs.writeShellScriptBin binaryName ''
+          ${mesaOutsideNixOS}
+          exec ${lib.getExe app} "$@"
+        '';
 
       checks.quackbox-clippy = craneLib.cargoClippy (tauri.commonArgs // {
         cargoArtifacts = tauri.cargoArtifacts;
