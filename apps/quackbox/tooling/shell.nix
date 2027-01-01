@@ -1,10 +1,23 @@
-{
-  perSystem = { pkgs, lib, ... }: {
+{ inputs, ... }: {
+  perSystem = { pkgs, lib, system, mesaOutsideNixOS, ... }: {
+    # Nix-built WebKitGTK only looks for graphics drivers in /run/opengl-driver,
+    # which only NixOS has. On other distros (and WSL2) it finds none and the
+    # launcher window stays blank, so use Mesa from nixpkgs there. Shared by this
+    # shell and `nix run` (package.nix).
+    _module.args.mesaOutsideNixOS = ''
+      if [ ! -e /run/opengl-driver ] && [ -z "''${__EGL_VENDOR_LIBRARY_FILENAMES:-}" ]; then
+        export __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json
+        export GBM_BACKENDS_PATH=${pkgs.mesa}/lib/gbm
+      fi
+    '';
+
     devShells.quackbox = pkgs.mkShell {
       packages = with pkgs; [
         # node
         nodejs
         bun
+        # regenerates bun.nix (the Nix build's lockfile) on `bun install`
+        inputs.bun2nix.packages.${system}.default
 
         # rust
         cargo
@@ -36,15 +49,7 @@
       shellHook = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
         unset DEVELOPER_DIR
       ''
-      # Nix-built WebKitGTK only looks for graphics drivers in /run/opengl-driver,
-      # which only NixOS has. On other distros (and WSL2) it finds none and the
-      # launcher window stays blank, so use Mesa from nixpkgs there.
-      + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-        if [ ! -e /run/opengl-driver ] && [ -z "''${__EGL_VENDOR_LIBRARY_FILENAMES:-}" ]; then
-          export __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json
-          export GBM_BACKENDS_PATH=${pkgs.mesa}/lib/gbm
-        fi
-      '';
+      + lib.optionalString pkgs.stdenv.hostPlatform.isLinux mesaOutsideNixOS;
       env = {
         RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
         # Scratch database for the diesel CLI, created in the folder you run it

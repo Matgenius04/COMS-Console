@@ -1,0 +1,84 @@
+name: Release
+
+# Builds the macOS QuackBox launcher with `nix build .#quackbox-release` and
+# attaches the .app.zip to a draft GitHub release
+# named after the version in tauri.conf.json. Re-running for the same version
+# replaces the draft's files. Publishing the draft stays a manual step.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "release/*" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Only macOS gets a release file. Linux users and the cabinets run Nix and
+    # take the app from the flake.
+    runs-on: macos-latest   # aarch64-darwin
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - name: nix build .#quackbox-release
+        run: nix build .#quackbox-release -L -o release
+
+      - name: List release files
+        run: ls -la release/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos
+          path: release/*
+          if-no-files-found: error
+
+  draft-release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version apps/quackbox/src-tauri/tauri.conf.json)
+          tag="quackbox-v$version"
+          ls -la dist/
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if [ "$(gh release view "$tag" --json isDraft -q .isDraft)" != "true" ]; then
+              echo "::error::$tag is already published. Bump the version in tauri.conf.json to make a new draft."
+              exit 1
+            fi
+            gh release edit "$tag" --target "$GITHUB_SHA"
+            # Drop files an earlier run attached that this build no longer makes.
+            gh release view "$tag" --json assets -q '.assets[].name' | while read -r asset; do
+              [ -e "dist/$asset" ] || gh release delete-asset "$tag" "$asset" -y
+            done
+          else
+            gh release create "$tag" --draft \
+              --target "$GITHUB_SHA" \
+              --title "QuackBox v$version" \
+              --notes "Built by the Release workflow from ${GITHUB_SHA} on ${GITHUB_REF_NAME}.
+
+          - macOS (Apple Silicon): unzip the .app.zip. The app is signed ad hoc, so the first launch needs right-click > Open.
+          - Linux with Nix: nix run github:${GITHUB_REPOSITORY}/${GITHUB_SHA}
+          - Windows: the same command inside WSL2 with Nix installed; the window opens through WSLg."
+          fi
+
+          gh release upload "$tag" dist/* --clobber
+          echo "Draft release: $(gh release view "$tag" --json url -q .url)"

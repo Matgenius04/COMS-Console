@@ -52,7 +52,16 @@ the extra step listed under it.
 4. Then do the *Enable flakes* step below.
 5. Clone and work on the repo inside the WSL filesystem (for example
    `~/code`), not under `/mnt/c`. Builds on `/mnt/c` are very slow. The
-   launcher window opens on your Windows desktop through WSLg.
+   launcher window opens on your Windows desktop through WSLg, which needs
+   WSL2 (Windows 11, or Windows 10 with WSL from the Microsoft Store). Check
+   with `wsl --version`.
+
+Prefer NixOS to Ubuntu? Install
+**[NixOS-WSL](https://nix-community.github.io/NixOS-WSL/install.html)**
+instead (`wsl --install --from-file nixos.wsl`), turn on flakes with
+`nix.settings.experimental-features = [ "nix-command" "flakes" ];` in
+`/etc/nixos/configuration.nix`, and skip steps 2 to 4. Windows on Arm gets the
+`aarch64-linux` build, which CI also tests.
 
 ### Linux: official Nix installer
 
@@ -131,7 +140,7 @@ root shell has no Rust, so open `apps/quackbox` (not the repo root) in your
 editor when you work on the launcher's Rust code, or rust-analyzer won't find
 cargo.
 
-On Linux outside NixOS (including WSL2), the `quackbox` shell also points the
+On Linux outside NixOS (including WSL2), the `quackbox` shell and `nix run` point the
 launcher at Mesa's graphics drivers, because Nix-built apps only look for drivers
 where NixOS puts them. Mesa covers Intel and AMD GPUs. NVIDIA's proprietary
 driver is untested: Mesa can't use it, so expect slow software rendering at best.
@@ -237,6 +246,53 @@ On macOS, the debugger needs `debugserver` from the Xcode Command Line Tools.
 
 ---
 
+## Build and run with Nix (no dev shell needed)
+
+From anywhere in the repo:
+
+```bash
+nix build        # release build of the whole app -> ./result
+nix run          # build if needed, then launch the app
+```
+
+`nix build` compiles everything inside the Nix sandbox: the bun dependencies
+from `bun.lock`, the design system, the Vite frontend, and the Tauri app (Rust
+via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
+Cargo dependency build so source edits only rebuild the app crate). The result
+is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
+entry and icons on Linux. On Windows, run both inside WSL: it is the same Linux
+build, and the window shows on the Windows desktop through WSLg.
+
+Single pieces build on their own too:
+
+| Command | Output |
+| --- | --- |
+| `nix build .#quackbox-design-system` | the design system's `dist/` |
+| `nix build .#quackbox-frontend` | the frontend's `dist/` |
+| `nix build .#quackbox` | the app (same as `nix build`) |
+| `nix build .#quackbox-release` | macOS only: a self-contained `.app.zip` for people without Nix |
+| `nix flake check` | the app plus `cargo clippy` |
+
+CI runs these too. The `Nix build` workflow runs `nix build` and
+`nix flake check` on x86_64 Linux, arm64 Linux and macOS, plus a `nix run`
+smoke test on Linux, which fails if the window is blank and attaches a
+screenshot to the run. The
+`Release` workflow runs on pushes to `main` and `release/*` (or by hand from
+the Actions tab): it builds the macOS `.#quackbox-release` and attaches it to a
+draft GitHub release named `quackbox-v<version>`, using the version
+in `tauri.conf.json`. Publish the draft by hand; bump the version for the next
+one.
+
+**JS dependencies in Nix** come from `bun.nix` at the repo root, which
+[bun2nix](https://github.com/nix-community/bun2nix) generates from `bun.lock`:
+each package's URL and hash, so Nix can fetch them in the sandbox. Running
+`bun install` inside the dev shell regenerates it (the root `postinstall`
+script), and outside the dev shell that step is skipped. Commit `bun.nix`
+together with `bun.lock`. To regenerate it by hand, run `bun2nix -o bun.nix`
+from the repo root in the dev shell. CI fails if it is out of date.
+
+---
+
 ## Bun command reference
 
 Run these from the repo root with `--filter`, or from the package directory
@@ -312,12 +368,11 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | `diesel: … DATABASE_URL must be set` | Run diesel from inside the `quackbox` shell (`cd apps/quackbox`, direnv) |
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
 | `tauri build` can't find `SetFile` (macOS) | Run `xcode-select --install` |
-| Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Start the launcher from the `quackbox` shell. If you already did, run `direnv reload` |
+| Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Start the launcher from the `quackbox` shell or with `nix run`. If you already did, run `direnv reload` |
 | VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
+| Blank launcher window under WSLg without that error (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |
 
 ## Known issues
 
 - The game API's `GET /api/v1/leaderboard` is not implemented yet.
-- The `main.yml` and `pi.yml` GitHub workflows fail. They only run on pushes to
-  `main`, and still use npm and the pre-monorepo layout. PR #3 removes them.

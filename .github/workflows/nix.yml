@@ -1,0 +1,79 @@
+name: Nix build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "release/*" ]
+  pull_request:
+    branches: [ "main", "dev/*", "release/*", "claude/**" ]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older run. Pushes to a branch each
+# keep their own run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, ubuntu-24.04-arm, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - name: bun.nix matches bun.lock
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          nix develop -c bun2nix -o bun.nix
+          git diff --exit-code bun.nix || {
+            echo "::error::bun.nix is out of date. Run bun install (or bun2nix -o bun.nix) in the dev shell and commit bun.nix."
+            exit 1
+          }
+
+      - name: nix build
+        run: nix build -L
+
+      - name: nix flake check
+        run: nix flake check -L
+
+      # Runs the app on a virtual display and takes a screenshot. Fails if the
+      # app has exited by then, or if the window is blank (almost no colors).
+      - name: nix run smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb imagemagick
+          Xvfb :99 -screen 0 800x600x24 &
+          export DISPLAY=:99
+          nix run > run.log 2>&1 &
+          app=$!
+          # Wait for startup (nix may still be downloading), then let it draw.
+          for _ in $(seq 300); do
+            if grep -q "Server started" run.log || ! kill -0 "$app"; then break; fi
+            sleep 1
+          done
+          sleep 15
+          cat run.log
+          import -window root screenshot.png
+          kill "$app" || { echo "::error::The app exited early."; exit 1; }
+          colors=$(identify -format %k screenshot.png)
+          echo "colors in the screenshot: $colors"
+          [ "$colors" -gt 50 ] || { echo "::error::The launcher window is blank."; exit 1; }
+
+      - name: Upload the screenshot
+        id: screenshot
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-${{ matrix.os }}
+          path: screenshot.png
+
+      - name: Link the screenshot from the run summary
+        if: always() && steps.screenshot.outputs.artifact-url
+        run: echo "[Launcher screenshot (${{ matrix.os }})](${{ steps.screenshot.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
