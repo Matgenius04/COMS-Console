@@ -147,7 +147,7 @@ root shell has no Rust, so open `apps/quackbox` (not the repo root) in your
 editor when you work on the launcher's Rust code, or rust-analyzer won't find
 cargo.
 
-On Linux outside NixOS (including WSL2), the `quackbox` shell also points the
+On Linux outside NixOS (including WSL2), the `quackbox` shell and `nix run` point the
 launcher at Mesa's graphics drivers, because Nix-built apps only look for drivers
 where NixOS puts them. Mesa covers Intel and AMD GPUs. NVIDIA's proprietary
 driver is untested: Mesa can't use it, so expect slow software rendering at best.
@@ -268,9 +268,7 @@ via [crane-tauri](https://github.com/JPHutchins/crane-tauri), which caches the
 Cargo dependency build so source edits only rebuild the app crate). The result
 is the `.app` bundle on macOS (`result/Applications/`) and the binary, desktop
 entry and icons on Linux. On Windows, run both inside WSL: it is the same Linux
-build, and the window shows on the Windows desktop through WSLg. On Linux
-outside NixOS, start `nix run` from the `quackbox` shell, which supplies the
-graphics driver: `nix develop .#quackbox -c nix run`.
+build, and the window shows on the Windows desktop through WSLg.
 
 Single pieces build on their own too:
 
@@ -378,7 +376,7 @@ database (here, `diesel-dev.db`). You don't need to run `diesel print-schema` yo
 | `diesel: … DATABASE_URL must be set` | Run diesel from inside the `quackbox` shell (`cd apps/quackbox`, direnv) |
 | `error: experimental Nix feature 'nix-command' is disabled` | Do *Enable flakes* in step 1 |
 | `tauri build` can't find `SetFile` (macOS) | Run `xcode-select --install` |
-| Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Start the launcher from the `quackbox` shell. If you already did, run `direnv reload` |
+| Blank launcher window and `Could not create default EGL display` in the logs (Linux) | Start the launcher from the `quackbox` shell or with `nix run`. If you already did, run `direnv reload` |
 | VS Code: `could not find debugserver` (macOS) | Run `xcode-select --install`, then reload the VS Code window |
 | Blank launcher window under WSLg without that error (Windows) | Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nix run`, then `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
 | `bun run …` says `bun: command not found` | You're outside the Nix shell. `cd` into the repo (direnv) or run `nix develop .#quackbox` |

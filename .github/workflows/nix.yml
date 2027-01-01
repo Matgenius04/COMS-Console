@@ -45,17 +45,20 @@ jobs:
 
       # Runs the app on a virtual display and takes a screenshot. Fails if the
       # app has exited by then, or if the window is blank (almost no colors).
-      # The quackbox shell supplies the graphics driver, which NixOS would have.
       - name: nix run smoke test (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update && sudo apt-get install -y xvfb imagemagick
-          nix develop .#quackbox -c true   # build the shell before the clock starts
           Xvfb :99 -screen 0 800x600x24 &
           export DISPLAY=:99
-          nix develop .#quackbox -c nix run > run.log 2>&1 &
+          nix run > run.log 2>&1 &
           app=$!
-          sleep 45
+          # Wait for startup (nix may still be downloading), then let it draw.
+          for _ in $(seq 300); do
+            if grep -q "Server started" run.log || ! kill -0 "$app"; then break; fi
+            sleep 1
+          done
+          sleep 15
           cat run.log
           import -window root screenshot.png
           kill "$app" || { echo "::error::The app exited early."; exit 1; }
